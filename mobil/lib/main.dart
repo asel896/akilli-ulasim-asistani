@@ -1,13 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
+import 'konum_kontrolu.dart';
+import 'rota_haritasi.dart';
 
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
 void main() => runApp(const UlasimApp());
 
 class UlasimApp extends StatelessWidget {
-  const UlasimApp({super.key});
+  const UlasimApp({super.key, this.konumSaglayici, this.istemciOlustur});
+
+  final Future<Position> Function()? konumSaglayici;
+  final http.Client Function()? istemciOlustur;
 
   @override
   Widget build(BuildContext context) {
@@ -20,13 +27,19 @@ class UlasimApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const RotaEkrani(),
+      home: RotaEkrani(
+        konumSaglayici: konumSaglayici,
+        istemciOlustur: istemciOlustur,
+      ),
     );
   }
 }
 
 class RotaEkrani extends StatefulWidget {
-  const RotaEkrani({super.key});
+  const RotaEkrani({super.key, this.konumSaglayici, this.istemciOlustur});
+
+  final Future<Position> Function()? konumSaglayici;
+  final http.Client Function()? istemciOlustur;
 
   @override
   State<RotaEkrani> createState() => _RotaEkraniState();
@@ -38,6 +51,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _hedef = TextEditingController();
 
   bool _yukleniyor = false;
+  bool _konumAliniyor = false;
+  Map<String, double>? _cihazKonumu;
+  double? _konumDogrulugu;
+  DateTime? _konumAlinmaZamani;
   String? _mesaj;
   Map<String, dynamic>? _sonuc;
   http.Client? _istemci;
@@ -85,7 +102,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         : _liste(konum['ayni_adli_duraklar']);
 
     return kaynak
-        .whereType()
+        .whereType<Map>()
         .map((d) => _nesne(d))
         .where(
           (d) =>
@@ -100,7 +117,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     Map<String, dynamic> konum,
   ) {
     return _liste(konum['yer_adaylari'])
-        .whereType()
+        .whereType<Map>()
         .map((y) => _nesne(y))
         .where(
           (y) =>
@@ -271,6 +288,145 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 
+  Future<Position> _cihazdanKonumAl() async {
+    if (!kIsWeb) {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Cihazın konum hizmeti kapalı. Açıp tekrar dene.');
+      }
+      var izin = await Geolocator.checkPermission();
+      if (izin == LocationPermission.denied) {
+        izin = await Geolocator.requestPermission();
+      }
+      if (izin == LocationPermission.denied ||
+          izin == LocationPermission.deniedForever) {
+        throw Exception('Konum izni verilmedi. İzin verebilir veya başlangıcı elle yazabilirsin.');
+      }
+    }
+    return Geolocator.getCurrentPosition(
+      locationSettings: kIsWeb
+          ? WebSettings(
+              accuracy: LocationAccuracy.high,
+              maximumAge: Duration.zero,
+              timeLimit: const Duration(seconds: 20),
+            )
+          : const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 20),
+            ),
+    );
+  }
+
+  Future<void> _konumumuAl() async {
+    if (_yukleniyor || _konumAliniyor) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      if (_cihazKonumu != null) _baslangic.clear();
+      _cihazKonumu = null;
+      _konumDogrulugu = null;
+      _konumAlinmaZamani = null;
+      _konumAliniyor = true;
+      _mesaj = null;
+      _sonuc = null;
+    });
+    try {
+      final saglayici = widget.konumSaglayici ?? _cihazdanKonumAl;
+      final konum = await saglayici().timeout(const Duration(seconds: 25));
+      if (!mounted) return;
+      konumOlcumunuDogrula(konum, DateTime.now());
+      final lat = konum.latitude;
+      final lon = konum.longitude;
+      final dogruluk = bildirilenKonumDogrulugu(konum, web: kIsWeb);
+      if (dogruluk == null || dogruluk > 400) {
+        final kabul = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Konumunu kontrol et'),
+            content: Text(dogruluk == null
+                ? 'Cihaz doğruluk bildirmedi. Yakındaki duraklar gerçek '
+                  'konumuna uygun olmayabilir. Bu konumu kullanmak ister misin?'
+                : 'Cihaz yaklaşık ±${dogruluk.ceil()} m doğruluk bildirdi. '
+                  'Arama çevresi 400 m olduğu için uygun biniş durağı '
+                  'bulunamayabilir. Bu konumu kullanmak ister misin?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Bu konumu kullan')),
+            ],
+          ),
+        );
+        if (!mounted || kabul != true) return;
+        konumOlcumunuDogrula(konum, DateTime.now());
+      }
+      setState(() {
+        _cihazKonumu = {'enlem': lat, 'boylam': lon};
+        _konumDogrulugu = dogruluk;
+        _konumAlinmaZamani = konum.timestamp.toLocal();
+        _baslangic.text = 'Konumum';
+      });
+    } on TimeoutException {
+      _hataGoster('Konum zamanında alınamadı. Yeniden dene veya başlangıcı elle yaz.');
+    } on PermissionDeniedException {
+      _hataGoster('Konum izni verilmedi. Tarayıcı veya cihaz izinlerini kontrol et; başlangıcı elle de yazabilirsin.');
+    } on LocationServiceDisabledException {
+      _hataGoster('Cihazın konum hizmeti kapalı. Açıp tekrar dene.');
+    } catch (hata) {
+      _hataGoster(hata.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _konumAliniyor = false);
+    }
+  }
+
+  void _konumuBirak({bool metniTemizle = true}) {
+    if (_yukleniyor || _konumAliniyor) return;
+    setState(() {
+      _cihazKonumu = null;
+      _konumDogrulugu = null;
+      _konumAlinmaZamani = null;
+      if (metniTemizle) _baslangic.clear();
+      _sonuc = null;
+      _mesaj = null;
+    });
+  }
+
+  Widget _konumKontrolleri() {
+    final nokta = _cihazKonumu;
+    final dogruluk = _konumDogrulugu;
+    final zaman = _konumAlinmaZamani;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _yukleniyor || _konumAliniyor ? null : _konumumuAl,
+          icon: const Icon(Icons.my_location),
+          label: Text(_konumAliniyor
+              ? 'Konum alınıyor…'
+              : nokta == null ? 'Konumumu kullan' : 'Konumumu yenile'),
+        ),
+        if (nokta != null) ...[
+          const SizedBox(height: 6),
+          Text('Konum: ${nokta['enlem']!.toStringAsFixed(6)}, '
+              '${nokta['boylam']!.toStringAsFixed(6)}'),
+          Text(dogruluk == null
+              ? 'Konum doğruluğu bildirilmedi.'
+              : 'Bildirilen konum doğruluğu: yaklaşık ±${dogruluk.ceil()} m.'),
+          if (zaman != null)
+            Text('Ölçüm saati: ${zaman.hour.toString().padLeft(2, '0')}:'
+                '${zaman.minute.toString().padLeft(2, '0')}. '
+                'Hareket ettiysen konumunu yenile.'),
+          if (dogruluk == null || dogruluk > 400)
+            const Text('Konum belirsizliği yüksek olabilir. 400 m arama çevresi '
+                'gerçek konumunu kapsamıyor olabilir; konumu yenileyebilir '
+                'veya başlangıcı elle yazabilirsin.'),
+          TextButton(
+            onPressed: _yukleniyor || _konumAliniyor ? null : () => _konumuBirak(),
+            child: const Text('Konumu kaldır, başlangıcı elle yaz'),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _istemci?.close();
@@ -279,12 +435,20 @@ class _RotaEkraniState extends State<RotaEkrani> {
     super.dispose();
   }
 
-  Future<void> _rotaAra() async {
-    if (_yukleniyor ||
+  Future<void> _rotaAra({String? hedefDurakKodu}) async {
+    if (_yukleniyor || _konumAliniyor ||
         !(_form.currentState?.validate() ?? false)) {
       return;
     }
 
+    if (_cihazKonumu != null &&
+        (_konumAlinmaZamani == null ||
+         !konumZamaniGecerli(_konumAlinmaZamani!, DateTime.now()))) {
+      _konumuBirak();
+      _hataGoster('Konum ölçümü eskidi. Konumumu kullan düğmesiyle yenile '
+        'veya başlangıcı elle yaz.');
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -293,18 +457,27 @@ class _RotaEkraniState extends State<RotaEkrani> {
       _sonuc = null;
     });
 
+    final cihazKonumu = _cihazKonumu == null
+        ? null
+        : Map<String, double>.from(_cihazKonumu!);
+    final konumDogrulugu = _konumDogrulugu;
     var basAd = _baslangic.text.trim();
     var hedefAd = _hedef.text.trim();
     var basTercih = 'otomatik';
-    var hedefTercih = 'otomatik';
+    var hedefTercih = hedefDurakKodu == null ? 'otomatik' : 'durak';
     int? basYerId;
     int? hedefYerId;
 
-    final istemci = http.Client();
+    final istemci = (widget.istemciOlustur ?? http.Client.new)();
     _istemci = istemci;
 
     try {
       while (true) {
+        if (cihazKonumu != null &&
+            (_konumAlinmaZamani == null ||
+             !konumZamaniGecerli(_konumAlinmaZamani!, DateTime.now()))) {
+          throw Exception('Konum ölçümü eskidi. Konumunu yenileyip tekrar ara.');
+        }
         final cevap = await istemci
             .post(
               Uri.parse(
@@ -318,6 +491,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 'soru':
                     '$basAd konumundan '
                     '$hedefAd konumuna nasıl giderim?',
+                if (cihazKonumu != null) ...{
+                  'baslangic_koordinati': cihazKonumu,
+                  'baslangic_dogruluk_metre': konumDogrulugu,
+                  'hedef_metni': hedefAd,
+                },
                 'baslangic_turu': basTercih,
                 'hedef_turu': hedefTercih,
                 'baslangic_yer_id': basYerId,
@@ -382,6 +560,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             basYerId = int.tryParse(secim.substring(4));
             basTercih = 'adres';
           } else if (secim.startsWith('durak|')) {
+            basYerId = null;
             basTercih = 'durak';
             basAd = secim.substring(6);
           } else {
@@ -413,6 +592,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             hedefYerId = int.tryParse(secim.substring(4));
             hedefTercih = 'adres';
           } else if (secim.startsWith('durak|')) {
+            hedefYerId = null;
             hedefTercih = 'durak';
             hedefAd = secim.substring(6);
           } else {
@@ -433,7 +613,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
         setState(() {
           _sonuc = veri;
-          _mesaj = hatalar.isNotEmpty
+          _mesaj = cihazKonumu != null &&
+                  veri['baslangic_aday_sayisi'] == 0
+              ? 'Alınan konumun 400 m çevresinde kayıtlı durak bulunamadı. '
+                  'Konumunu kontrol et veya Malatya’da bir başlangıç yeri yaz.'
+              : hatalar.isNotEmpty
               ? hatalar
               : veri['mesaj']?.toString() ??
                     'Arama tamamlandı.';
@@ -495,7 +679,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
     ];
 
     if (cozum == 'geocoding') {
-      satirlar.add('Yer/adres konumu kullanılıyor.');
+      satirlar.add(adres['kaynak'] == 'cihaz_konumu'
+          ? 'Cihazdan alınan başlangıç konumu kullanılıyor.'
+          : 'Yer/adres konumu kullanılıyor.');
 
       final bulunan =
           adres['bulunan_adres']?.toString();
@@ -604,6 +790,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 ? null
                 : () {
                     final kod = d['durak_kodu'].toString();
+                    _konumuBirak(metniTemizle: false);
                     _baslangic.text = '$kod kodlu durak';
                     _rotaAra();
                   },
@@ -625,7 +812,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
     final uygunInisler =
         _liste(secenek['uygun_inis_duraklari'])
-            .whereType()
+            .whereType<Map>()
             .map((d) => _nesne(d))
             .toList();
 
@@ -650,6 +837,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
             if (!aktarmali)
               Text(_yon(secenek['yon'])),
             const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Haritada göster'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => RotaHaritasi(
+                  secenek: secenek,
+                  baslangic: _nesne(_sonuc?['baslangic']),
+                  hedef: _nesne(_sonuc?['hedef']),
+                )),
+              ),
+            ),
             Text(
               'Biniş: ${_durakAdi(binis)}',
             ),
@@ -706,6 +904,15 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         Icons.location_on_outlined,
                       ),
                       title: Text(_durakAdi(d)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _yukleniyor || _konumAliniyor
+                          ? null
+                          : () {
+                              final kod = d['durak_kodu']?.toString();
+                              if (kod == null || kod.isEmpty) return;
+                              _hedef.text = '$kod kodlu durak';
+                              _rotaAra(hedefDurakKodu: kod);
+                            },
                       subtitle:
                           d['durak_kodu'] == inis['durak_kodu']
                           ? const Text(
@@ -755,7 +962,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     children: [
                       TextFormField(
                         controller: _baslangic,
-                        enabled: !_yukleniyor,
+                        onChanged: (_) {
+                          if (_cihazKonumu != null) {
+                            _konumuBirak(metniTemizle: false);
+                          }
+                        },
+                        enabled: !_yukleniyor && !_konumAliniyor,
                         decoration: const InputDecoration(
                           labelText: 'Başlangıç',
                           hintText: 'Örnek: Nikah Sarayı',
@@ -770,10 +982,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             ? 'Başlangıç yerini yaz.'
                             : null,
                       ),
+                      const SizedBox(height: 8),
+                      _konumKontrolleri(),
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _hedef,
-                        enabled: !_yukleniyor,
+                        enabled: !_yukleniyor && !_konumAliniyor,
                         decoration: const InputDecoration(
                           labelText: 'Hedef',
                           hintText:
@@ -795,7 +1009,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         width: double.infinity,
                         child: FilledButton.icon(
                           onPressed:
-                              _yukleniyor ? null : _rotaAra,
+                              _yukleniyor || _konumAliniyor ? null : _rotaAra,
                           icon: const Icon(Icons.route),
                           label: Text(
                             _yukleniyor
@@ -850,4 +1064,3 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 }
-

@@ -13,3 +13,26 @@ veriler/
 hat_2A.json
 hat_adresleri.json
 hat_sayfasi.html
+# Local backups
+/*_yedek_*/
+*.kota_yedek
+*.inis_yedek_*
+*.yedek_*
+*.takip_yeni
+/rapor/motas_yedekler/
+/rapor/motas_karsilastirma_*/
+/rapor/motas_karsilastirma_*.zip
+/vt_kontrol_yedek_sonucu.txt
+
+# Flutter generated and local files
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/.cxx/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/local.properties
+**/key.properties
+*.jks
+*.keystore
+/mobil/flutter_*.png

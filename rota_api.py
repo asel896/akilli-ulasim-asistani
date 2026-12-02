@@ -616,3 +616,73 @@ def _koordinattan_aktarmali_rota(
             "Sefer saatlerinin birbirine uygunluğu hesaplanmaz."
         ),
     }
+
+@router.get('/hatlar/{hat_kodu}/harita-guzergahi')
+def harita_guzergahi(
+    hat_kodu: str,
+    yon: Literal['gidis', 'donus'],
+    binis_sirasi: int | None = Query(default=None, ge=1),
+    inis_sirasi: int | None = Query(default=None, ge=1),
+):
+    if (binis_sirasi is None) != (inis_sirasi is None):
+        raise HTTPException(status_code=422, detail='Biniş ve iniş sıraları birlikte gerekli.')
+    if binis_sirasi is not None and binis_sirasi >= inis_sirasi:
+        raise HTTPException(status_code=422, detail='Biniş sırası inişten önce olmalı.')
+    kod = hat_kodu.strip().upper()
+    kaynak_yon = {'gidis': 'departure', 'donus': 'arrival'}[yon]
+    kayitlar = _sorgula(
+        '''SELECT g.guzergah_id, g.baslik, g.ana_guzergah,
+                  n.sira, n.enlem, n.boylam
+           FROM guzergahlar AS g
+           JOIN guzergah_noktalari AS n ON n.guzergah_id = g.guzergah_id
+           WHERE g.hat_kodu = %s AND g.kaynak_yon = %s
+           ORDER BY g.guzergah_id, n.sira''',
+        (kod, kaynak_yon),
+    )
+    gruplar = {}
+    gecersizler = set()
+    for kimlik, baslik, ana, sira, lat, lon in kayitlar:
+        grup = gruplar.setdefault(kimlik, {
+            'guzergah_id': kimlik, 'baslik': baslik, 'ana_guzergah': ana,
+            'noktalar': [],
+        })
+        try:
+            lat, lon = float(lat), float(lon)
+        except (TypeError, ValueError, OverflowError):
+            gecersizler.add(kimlik)
+            continue
+        if not (math.isfinite(lat) and math.isfinite(lon) and
+                -90 <= lat <= 90 and -180 <= lon <= 180 and (lat or lon)):
+            gecersizler.add(kimlik)
+            continue
+        grup['noktalar'].append({'enlem': lat, 'boylam': lon})
+    uygun = [g for k, g in gruplar.items()
+             if k not in gecersizler and len(g['noktalar']) >= 2]
+    ana = [g for g in uygun if g['ana_guzergah'] is True]
+    adaylar = ana if ana else uygun
+    if len(adaylar) != 1:
+        return {'durum': 'belirsiz' if adaylar else 'bulunamadi',
+                'hat_kodu': kod, 'yon': yon, 'noktalar': []}
+    secilen = adaylar[0]
+    if binis_sirasi is None:
+        return {'durum': 'bulundu', 'hat_kodu': kod, 'yon': yon,
+                'kapsam': 'hattin_tum_yonu', **secilen}
+    from guzergah_kesme import yolculuk_bolumu, BolumEslesmeHatasi
+    duraklar = _sorgula(
+        """SELECT hd.sira, hd.durak_kodu, d.enlem, d.boylam
+           FROM hat_duraklar AS hd
+           LEFT JOIN duraklar AS d ON d.durak_kodu = hd.durak_kodu
+           WHERE hd.hat_kodu = %s AND hd.yon = %s
+           ORDER BY hd.sira""", (kod, yon),
+    )
+    try:
+        bolum = yolculuk_bolumu(secilen['noktalar'], duraklar,
+                               binis_sirasi, inis_sirasi,
+                               ring_mi='ring' in str(secilen.get('baslik', '')).replace('İ', 'I').lower())
+    except BolumEslesmeHatasi as hata:
+        return {'durum': 'bolum_dogrulanamadi', 'hat_kodu': kod, 'yon': yon,
+                'noktalar': secilen['noktalar'], 'kapsam': 'hattin_tum_yonu',
+                'mesaj': str(hata)}
+    return {'durum': 'bulundu', 'hat_kodu': kod, 'yon': yon,
+            'guzergah_id': secilen['guzergah_id'], 'baslik': secilen['baslik'],
+            **bolum}

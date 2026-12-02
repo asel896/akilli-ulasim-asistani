@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from db import baglanti_ac
 from geocoding import adresi_koordinata_cevir, GeocodingError
 from yer_aramasi import yer_ara, yer_getir
-from rota_api import router as rota_router, _duraklari_yukle
+from rota_api import router as rota_router, _duraklari_yukle, Koordinat
 
 from adres_coz import (
     adresleri_coz,
@@ -61,6 +61,11 @@ class AdresCozIstegi(BaseModel):
 
 class DogalDilRotaIstegi(BaseModel):
     soru: str = Field(min_length=1, max_length=1000)
+    baslangic_koordinati: Koordinat | None = None
+    baslangic_dogruluk_metre: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False,
+    )
+    hedef_metni: str | None = Field(default=None, min_length=1, max_length=300)
     baslangic_turu: Literal["otomatik", "durak", "adres"] = "otomatik"
     hedef_turu: Literal["otomatik", "durak", "adres"] = "otomatik"
     baslangic_yer_id: int | None = None
@@ -823,6 +828,32 @@ def yol_tarifi(istek: YolTarifiIstegi):
     }
 
 
+def harita_koordinatlarini_ekle(veri, satirlar):
+    import math
+
+    koordinatlar = {}
+    for kod, ad, lat, lon in satirlar:
+        try:
+            lat, lon = float(lat), float(lon)
+        except (ValueError, TypeError, OverflowError):
+            continue
+        if math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180 and (lat != 0 or lon != 0):
+            koordinatlar[str(kod)] = (lat, lon)
+
+    def ekle(nesne):
+        if isinstance(nesne, dict):
+            nokta = koordinatlar.get(str(nesne.get("durak_kodu", "")))
+            sonuc = {k: ekle(v) for k, v in nesne.items()}
+            if nokta:
+                sonuc.update(enlem=nokta[0], boylam=nokta[1])
+            return sonuc
+        if isinstance(nesne, list):
+            return [ekle(v) for v in nesne]
+        return nesne
+
+    return ekle(veri)
+
+
 @app.post(
     "/rota/dogal-dil",
     tags=["Backend ve Rota"],
@@ -839,27 +870,65 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             detail="Soru boş olamaz.",
         )
 
-    try:
-        yerler = adresleri_coz(istek.soru)
-    except Exception as hata:
-        kod = (
-            getattr(hata, "code", None)
-            or getattr(hata, "status_code", None)
+    if istek.baslangic_koordinati is not None:
+        if istek.baslangic_yer_id is not None or istek.baslangic_turu == "durak":
+            raise HTTPException(
+                status_code=422,
+                detail="Başlangıç koordinatı, durak veya yer kimliği seçimiyle birlikte gönderilemez.",
+            )
+        hedef_metni = (istek.hedef_metni or "").strip()
+        if not hedef_metni:
+            raise HTTPException(
+                status_code=422,
+                detail="Cihaz konumuyla arama için hedef_metni gerekli.",
+            )
+        nokta = istek.baslangic_koordinati
+        if nokta.enlem == 0 and nokta.boylam == 0:
+            raise HTTPException(status_code=422, detail="Geçerli bir cihaz konumu gerekli.")
+        baslangic = {
+            "anlasilan_yer": "Konumum",
+            "eslesme_sayisi": 1,
+            "birden_fazla_eslesme": False,
+            "konum_turu": "adres",
+            "cozum_turu": "geocoding",
+            "adres_koordinati": {
+                "enlem": nokta.enlem,
+                "boylam": nokta.boylam,
+                "bulunan_adres": "Cihazdan alınan başlangıç konumu",
+                "kaynak": "cihaz_konumu",
+                "dogruluk_metre": istek.baslangic_dogruluk_metre,
+                "alan_geojson": None,
+            },
+            "durak_eslesmeleri": [],
+            "ayni_adli_duraklar": [],
+            "geocoding_hatasi": None,
+        }
+        bas_hata = None
+        yerler = {"hedef": hedef_metni}
+    else:
+        if istek.baslangic_dogruluk_metre is not None:
+            raise HTTPException(status_code=422, detail="Doğruluk bilgisi için başlangıç koordinatı gerekli.")
+        try:
+            yerler = adresleri_coz(istek.soru)
+        except Exception as hata:
+            kod = (
+                getattr(hata, "code", None)
+                or getattr(hata, "status_code", None)
+            )
+
+            raise HTTPException(
+                status_code=429 if str(kod) == "429" else 503,
+                detail="Adres çözümleme servisi şu an kullanılamıyor.",
+            ) from hata
+
+        if not isinstance(yerler, dict):
+            yerler = {}
+
+        baslangic, bas_hata = konumu_coz(
+            yerler.get("baslangic"),
+            istek.baslangic_turu,
+            istek.baslangic_yer_id,
         )
-
-        raise HTTPException(
-            status_code=429 if str(kod) == "429" else 503,
-            detail="Adres çözümleme servisi şu an kullanılamıyor.",
-        ) from hata
-
-    if not isinstance(yerler, dict):
-        yerler = {}
-
-    baslangic, bas_hata = konumu_coz(
-        yerler.get("baslangic"),
-        istek.baslangic_turu,
-        istek.baslangic_yer_id,
-    )
 
     hedef, hedef_hata = konumu_coz(
         yerler.get("hedef"),
@@ -953,6 +1022,11 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         (hedef, son),
     ):
         if konum["cozum_turu"] == "geocoding":
+            if (konum.get("adres_koordinati") or {}).get("kaynak") == "cihaz_konumu":
+                konum["arama_kapsami"] = (
+                    f"Cihaz konumunun {istek.yaricap_metre:g} m kuş uçuşu çevresindeki duraklar."
+                )
+                continue
             konum["arama_kapsami"] = (
                 "Harita kaydının alan sınırları içindeki duraklar."
                 if any(d.get("alan_icinde") for d in adaylar)
@@ -967,6 +1041,8 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         son,
         istek.sonuc_limiti,
     )
+
+    cevap = harita_koordinatlarini_ekle(cevap, satirlar)
 
     return bitir(
         {
