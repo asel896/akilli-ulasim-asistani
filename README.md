@@ -4,7 +4,11 @@ Malatya için LLM destekli adres çözümleme ve mobil toplu taşıma yönlendir
 
 Projenin amacı, kullanıcının doğal dille yazdığı yolculuk isteğinden başlangıç ve hedef bilgilerini çıkararak uygun durak ve toplu taşıma hattını bulmasına yardımcı olmaktır.
 
-Proje geliştirme aşamasındadır. FastAPI tabanlı adres çözümleme, koordinat arama, yakın durak tespiti ve rota sorgulama servisleri geliştirilmiştir. Mobil uygulama, konum takibi ve durak yaklaşım uyarıları henüz tamamlanmamıştır.
+FastAPI backend'i ile Flutter arayüzü entegre edilmiştir. Doğrudan ve tek aktarmalı rota araması, aday yer/durak seçimi, harita üzerinde yolculuk bölümü gösterimi ve kullanıcı tarafından başlatılan ön plan konum takibi geliştirilmiştir.
+
+Android telefonda konum alma, mesafe gösterimi, deneme ekran uyarısı ve titreşim doğrulanmıştır. Otomatik yaklaşma uyarısı kontrollü konum akışıyla test edilmiştir; gerçek yolculukta otomatik yaklaşma uyarısının saha testi henüz yapılmamıştır. Proje geliştirme ve doğrulama aşamasındadır.
+
+Bu belgedeki son durum: **3 Aralık 2026**. Önceki değerlendirmeler aşağıda tarihsel sonuçlar olarak korunmuştur.
 
 ## Tamamlanan Çalışmalar
 
@@ -43,6 +47,28 @@ Proje geliştirme aşamasındadır. FastAPI tabanlı adres çözümleme, koordin
 - Mevcut `/yol-tarifi` ucunda doğrudan ve tek aktarmalı seçenekler sunuldu.
 - Yakın aktarma durakları arasındaki yaklaşık mesafeler ve seçilen güne ait hat kalkış saatleri gösterildi.
 
+### Yer kataloğu, mobil arayüz ve harita
+
+- `yerler` ve `yer_adlari` tablolarıyla yerel yer adı ve alternatif ad kataloğu eklendi.
+- Belirsiz yer ve durak eşleşmeleri kullanıcıya seçim penceresinde sunuldu.
+- Elle girilen katalog koordinatları doğrulanmış konum kabul edilmedi; gerektiğinde Nominatim veya kullanıcı tarafından seçilen durak kullanıldı.
+- Geniş yerlerin harita alan sınırları mevcutsa alan içindeki duraklar değerlendirildi.
+- Flutter arayüzünde doğrudan/tek aktarmalı rota kartları, alternatif biniş ve iniş durakları gösterildi.
+- OpenStreetMap üzerinde başlangıç, biniş, aktarma, iniş ve hedef işaretleri gösterildi.
+- Durak sıraları ve güzergâh geometrisiyle yaklaşık eşleştirilebilen biniş–iniş bölümleri renkli çizildi. Bölüm doğrulanamadığında tam hat yönü gri gösterildi.
+- Ring hatlarda kaynak çizgisinin farklı başlangıç noktaları ele alındı; birleştirme boşlukları yapay çizgiyle kapatılmadı ve kullanıcıya açıklandı.
+
+### Konum ve yolculuk takibi
+
+- Kullanıcı izniyle cihazdan başlangıç konumu alındı; ölçüm zamanı ve bildirilen doğruluk gösterildi.
+- Başlangıç konumu 60 saniyeden eskiyse yeniden ölçüm istendi.
+- Harita ekranında kullanıcı başlatınca konum akışı dinlendi; izlenen durağa kuş uçuşu mesafe gösterildi.
+- Yaklaşma için en fazla 15 saniyelik, bildirilen doğruluğu en fazla 150 m olan ölçümler değerlendirildi. Mesafe ile doğruluk değerinin toplamı 250 m içinde olmalı; en az 3 saniye arayla iki farklı güncel ölçümle doğrulanmalıdır.
+- Bir etap için yaklaşma uyarısı bir kez üretilir. Aktarmada önce aktarma için iniş, kullanıcı ikinci etabı başlatınca son iniş durağı izlenir.
+- Desteklenen Android cihazda süreli titreşim kullanıldı; Samsung SM A556E üzerinde deneme uyarısında titreşim doğrulandı.
+- Ekrandan çıkınca, uygulama arka plana geçince veya güvenilir ölçüm 30 saniye boyunca gelmezse takip durdurulur. Arka plan/ekran kilitli takip servisi yoktur.
+- Mavi 400 m çember ilk rota aramasının durak arama çevresidir; konum doğruluğu veya canlı takip alanı değildir.
+
 ## Veri Kontrol Sonuçları
 
 İlk veri toplama ve aktarım çalışmasında elde edilen sonuçlar:
@@ -66,6 +92,14 @@ Proje geliştirme aşamasındadır. FastAPI tabanlı adres çözümleme, koordin
 
 Bu kontroller verilerin güncelliğini veya sahadaki doğruluğunu garanti etmez. Koordinatlar için yapılan ilk kontrol sayısal geçerlilik ve aralık kontrolüdür.
 
+### 27 Kasım 2026 MOTAŞ karşılaştırması ve güncellemesi
+
+124 hattın tamamı karşılaştırıldı; ilk karşılaştırmada 19 ortak hattı etkileyen farklar bulundu. Etkilenen kayıtlar yedeklenerek 3 durak adı, 1 durak koordinatı ve 7 hat/yön listesi güncellendi. Hat–durak bağlantısı **10.320** oldu; benzersiz durak sayısı **3.820** olarak kaldı.
+
+Güncelleme sonrası gerçek durak sıralarıyla 10.530 rota motoru denemesinde hata bulunmadı. Hiçbir hatta bağlı olmayan `10362` ve `11726` kodlu iki durak uyarı olarak korundu; silinmedi.
+
+Son karşılaştırma `KONTROL_EDILEN_ALANLAR_AYNI` sonucunu verdi. Bu sonuç, **o çalıştırmada** karşılaştırılan hat bilgileri, durak kodları/sıraları/adları ve 1 m eşikle koordinatlar içindir. Sefer saatleri, güzergâh çizgileri, yürünebilirlik ve canlı hizmet karşılaştırılmadı. İlk aktarımın 211 güzergâh/110.069 nokta sayısı, bu çizgilerin daha sonra güncel kaynakla yeniden eşleştiğini kanıtlamaz.
+
 ## Kullanılan Teknolojiler
 
 - Python
@@ -78,6 +112,8 @@ Bu kontroller verilerin güncelliğini veya sahadaki doğruluğunu garanti etmez
 - Psycopg
 - python-dotenv
 - OpenStreetMap Nominatim
+- Flutter / Dart ve `material_ui`
+- `flutter_map`, `latlong2`, `geolocator`, `vibration`, `http`, `url_launcher`
 
 ## Kurulum
 
@@ -99,7 +135,7 @@ python -m venv .venv
 
 PostgreSQL'de UTF-8 kodlamasına sahip `akilli_ulasim` adlı boş bir veritabanı oluşturun.
 
-Bu veritabanında önce `schema.sql`, ardından sefer saatleri tablosunu oluşturan `sefer_saatleri.sql` dosyasını çalıştırın.
+Bu veritabanında `schema.sql` ve ardından `yer_katalogu.sql` dosyalarını çalıştırın. `schema.sql` sefer saatleri tablosunu da içerir; `sefer_saatleri.sql` aynı tabloyu ayrı kurmak için korunmuştur ve `IF NOT EXISTS` kullanır. SQL dosyaları tablo yapısını oluşturur; hat/durak verilerinin aktarılması ayrıca gerekir.
 
 ### 4. Bağlantı ayarları
 
@@ -157,6 +193,16 @@ Komutları aşağıdaki sırayla çalıştırın:
 
 `veri_aktar.py` ilk aktarım için hazırlanmıştır. Mevcut kayıtlarla çakışan kayıtları atlar; veri güncelleme veya eski kayıtları silme yapmaz.
 
+### Yer adlarını yükleme
+
+Tablolar oluşturulduktan ve `.env` bağlantısı hazırlandıktan sonra isteğe bağlı yer kataloğu yükleyicisi:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 yerleri_ekle.py
+```
+
+**Bu komut veritabanına yazar.** `manuel` kaynaklı kayıtları ekler; aynı kaynak/kimlikteki kayıtların adını, türünü ve koordinatını günceller, alternatif adlarını yeniden yükler. Mevcut kayıtlar elle düzenlendiyse önce yedekleyin ve betiği inceleyin. İçindeki koordinatlar bağımsız doğruluk kanıtı değildir.
+
 ## Veritabanı Yapısı
 
 - `hatlar`: Hat kodu, adı, sayfa kimliği ve diğer hat bilgileri.
@@ -165,6 +211,8 @@ Komutları aşağıdaki sırayla çalıştırın:
 - `guzergahlar`: Hatların güzergâh varyantları, kaynak yönleri ve diğer güzergâh bilgileri.
 - `guzergah_noktalari`: Her güzergâhın sıralı koordinat noktaları.
 - `sefer_saatleri`: Hat, gün ve yön bazında kalkış saatleri ve açıklamalar.
+- `yerler`: Yer adı, türü, koordinatı, varsa alanı ve kaynak kimliği.
+- `yer_adlari`: Yer kayıtlarının alternatif adları ve kısaltmaları.
 
 Hatların kaynak aktiflik ve kategori bilgileri de saklanmaktadır.
 
@@ -184,8 +232,9 @@ Aynı durak, bir güzergâhta farklı sıralarda tekrar bulunabilir.
 | GET | `/duraklar/yakin` | Koordinat çevresindeki durakları mesafeye göre sıralar |
 | GET | `/duraklar/{durak_kodu}/hatlar` | Duraktan geçen hatları yön ve sıra bilgisiyle getirir |
 | GET | `/hatlar/{hat_kodu}/duraklar` | Hattın gidiş ve dönüş duraklarını sıralı getirir |
-| POST | `/rota/koordinat` | İki koordinatın yakın durak adayları arasında doğrudan hat arar |
-| POST | `/rota/dogal-dil` | Doğal dilde adres çözümleme ile doğrudan rota aramasını birleştirir |
+| POST | `/rota/koordinat` | İki koordinatın aday durakları arasında doğrudan, yoksa tek aktarmalı seçenek arar |
+| POST | `/rota/dogal-dil` | Doğal dil veya cihaz başlangıç koordinatından doğrudan/tek aktarmalı rota arar |
+| GET | `/hatlar/{hat_kodu}/harita-guzergahi` | Seçilen hat/yön geometrisini veya doğrulanabilen yolculuk bölümünü getirir |
 
 `/saglik` ucu Gemini, Nominatim ve veritabanının tamamının erişilebilir olduğunu doğrulamaz.
 
@@ -218,7 +267,7 @@ limit=5
 
 Duraklar Haversine mesafesine göre yakından uzağa sıralanır. Mevcut uygulamada yakın durak verileri 60 saniye süreyle bellekte önbelleğe alınır.
 
-### Koordinattan doğrudan rota örneği
+### Koordinattan rota örneği
 
 `POST /rota/koordinat`
 
@@ -238,9 +287,9 @@ Duraklar Haversine mesafesine göre yakından uzağa sıralanır. Mevcut uygulam
 }
 ```
 
-Başlangıç ve hedef çevresindeki aday durak çiftleri aynı hat, aynı yön ve ileri durak sırası koşullarıyla eşleştirilir.
+Başlangıç ve hedef çevresindeki adaylar için önce doğrudan hat aranır. Doğrudan seçenek yoksa tek aktarmalı seçenekler değerlendirilir. Her etapta aynı hat/yön ve binişin inişten önce olması koşulları korunur.
 
-Seçenekler önce toplam kuş uçuşu erişim mesafesine, ardından durak aralığına göre sıralanır. Bu sıralama en kısa yolculuk süresini garanti etmez.
+Doğrudan seçenekler aktarmaya önceliklidir. Erişim ve aktarma mesafeleri kuş uçuşudur; sıralama en kısa yolculuk süresini garanti etmez.
 
 `adaylar_kisitlandi: true`, yarıçap içindeki tüm durakların aday sınırı nedeniyle değerlendirilmediğini gösterir. Sonuç bulunmaması bütün ulaşım ağında rota olmadığı anlamına gelmez.
 
@@ -263,7 +312,80 @@ Adres çözümlendiğinde koordinat çevresindeki durak adayları değerlendiril
 
 Kullanıcının gerçek koordinatı verilmediğinde, belirtilen durağa erişim mesafesi bilinmediği için ilgili mesafe alanı `null` döner.
 
+### Harita geometrisi
+
+Örnek istek:
+
+```text
+GET /hatlar/17A/harita-guzergahi?yon=gidis&binis_sirasi=3&inis_sirasi=34
+```
+
+`yon`, `gidis` veya `donus` olmalıdır. Biniş ve iniş sıraları birlikte verilir; biniş sırası inişten küçük olmalıdır. Sıralar verilmezse seçilen yönün tam çizgisi istenir. Bölüm doğrulanamadığında API tam yön geometrisini açıklamayla döndürebilir; bu, doğrulanmış yolculuk bölümü değildir. `parcalar` ayrı çizilmeli, aradaki kaynak boşluğu düz çizgiyle birleştirilmemelidir.
+
+## Flutter Uygulamasını Çalıştırma
+
+Flutter SDK, Android geliştirme araçları ve bağımlılıklarla uyumlu bir Dart sürümü gerekir. Sürüm koşulu için `mobil/pubspec.yaml` dosyasını esas alın. Proje `material_ui` kullanır; importları otomatik olarak `flutter/material.dart` ile değiştirmeyin.
+
+API'yi proje kökünde ayrı terminalde açık tutun. Başka terminalde:
+
+```powershell
+cd mobil
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome --release --web-port 5173
+```
+
+Arayüz: [http://localhost:5173](http://localhost:5173). Komutlar `pubspec.yaml` bulunan `mobil` klasöründe çalıştırılmalıdır. Geliştirme sırasında görülen harita debug assertion sorununa karşı doğrulanan çalıştırma biçimi `--release` olmuştur; debug sorununun kalıcı olarak çözüldüğü iddia edilmez.
+
+### Android telefonda USB ile deneme
+
+1. Telefonun geliştirici seçeneklerini ve USB hata ayıklamasını açın.
+2. USB ile bağlayıp bilgisayarın hata ayıklama iznini telefonda onaylayın.
+3. `flutter devices` ile cihaz kimliğini bulun.
+4. FastAPI bilgisayarda çalışırken telefonun 8000 portunu bilgisayara yönlendirin.
+
+Windows'ta varsayılan Android SDK konumu için, `mobil` klasöründe (yer tutucuyu kendi cihaz kimliğinizle değiştirin):
+
+```powershell
+$cihaz = 'CIHAZ_KIMLIGI'
+& "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe" -s $cihaz reverse tcp:8000 tcp:8000
+flutter run -d $cihaz --release
+```
+
+SDK farklı konumdaysa `mobil/android/local.properties` içindeki `sdk.dir` yolunu kullanın. Bu dosya kişisel ayardır, Git'e eklenmez.
+
+- Uygulamadaki `127.0.0.1:8000` adresi gerçek telefonda ancak USB port yönlendirmesiyle bilgisayardaki API'ye ulaşır. USB yeniden bağlandıktan sonra yönlendirme komutunu tekrarlamak gerekebilir.
+- Konum izninde “Uygulamayı kullanırken” ve mümkünse “Kesin konum” seçilir; izin verilmesi konum doğruluğu garantisi değildir.
+- Android manifestinde internet, yaklaşık/kesin konum ve titreşim izinleri tanımlıdır. Yerel HTTP denemesi için açık olan `usesCleartextTraffic` ayarı üretim dağıtımı için HTTPS ve uygun ağ güvenliği yapılandırmasıyla yeniden ele alınmalıdır.
+- Bu kurulum bilgisayarda çalışan API'ye bağlı bir geliştirme denemesidir; bağımsız dağıtılmış mobil hizmet değildir.
+
+### Kullanım
+
+Başlangıç ve hedef girilir veya “Konumumu kullan” seçilir; “Rota bul” ile seçenekler listelenir. Belirsizlik varsa aday seçilir. “Haritada göster” ekranında “Araca bindim, takibi başlat” ile ilgili iniş durağı izlenir. “Uyarıyı dene” yalnızca deneme uyarısıdır; otomatik yaklaşmanın çalıştığını kanıtlamaz. “Takibi bitir” ölçümleri durdurur.
+
+Chrome Sensors denemesinde eski zaman damgalı konumlar gözlenmiştir; uygulama bu ölçümleri reddeder. Normal kullanıma dönerken Sensors konumunu “No override” yapın. Simülasyonu çalıştırmak için gerçek ölçümlerin güncellik kontrolü kaldırılmamalıdır.
+
 ## Test Sonuçları
+
+### Güncel yazılım ve cihaz kontrolleri
+
+3 Aralık 2026 itibarıyla kaydedilen kontroller:
+
+| Kontrol | Sonuç / kapsam |
+|---|---|
+| Flutter statik analiz | `No issues found` |
+| Flutter test paketi | 34 test geçti |
+| Yolculuk takibi alt kümesi | 6 test geçti; 34 testin içinde yer alır |
+| Temel rota/yer testleri | Önceki çalıştırmada 16 test geçti |
+| Güzergâh bölümü/ring kontrolleri | Geliştirme sırasında 26 Python testi geçti |
+| Gerçek Android cihaz | Konum alma, mesafe, başlat/durdur, ekran deneme uyarısı ve titreşim doğrulandı |
+| Otomatik yaklaşma | Kontrollü konum akışında tek uyarı ve dinlemenin kapanması doğrulandı |
+| Gerçek yolculukta otomatik yaklaşma | Henüz doğrulanmadı |
+
+Yolculuk takibi testleri; kullanıcı başlatmadan ölçüm dinlenmemesini, yaklaşma uyarısının bir kez üretilmesini, ekran kapanınca/arka plana geçince iptali, ikinci aktarma etabının kendiliğinden başlamamasını ve 30 saniyelik güvenilir ölçüm kesintisini kapsar. Testte titreşim çağrısı taklit edilir; fiziksel titreşim ayrıca Android cihazda denendi.
+
+Aşağıdaki adres ve performans sonuçları daha önceki sürümlerde raporlanan ölçümlerdir; son kodun yeniden ölçümü veya 34 Flutter testinin sonucu olarak yorumlanmamalıdır.
 
 ### Adres çözümleme ve durak eşleştirme
 
@@ -328,7 +450,23 @@ Yanıtlardaki `islem_suresi_ms` alanı endpoint içindeki işlem süresidir. Pow
 
 ## Testleri Çalıştırma
 
-FastAPI sunucusu açıkken başka bir terminal kullanın.
+Aşağıdaki birim/widget testleri için çalışan FastAPI veya canlı Gemini gerekmez.
+
+Proje kökünde Python testleri:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest test_rota_guvenilirligi test_guzergah_kesme test_harita_guzergahi -v
+```
+
+Flutter testleri `mobil` klasöründe:
+
+```powershell
+flutter analyze
+flutter test
+flutter test test/yolculuk_takibi_test.dart --reporter expanded
+```
+
+Aşağıdaki HTTP adres değerlendirmeleri ise FastAPI açıkken başka terminalde çalıştırılır. `adres_testi_beklentiler.json` şu an yerel değerlendirme dosyasıdır; önceki 100 sorguluk sonucu yeniden üretmek için aynı beklenti dosyası ve referanslar gerekir. Bu dosyanın depoda bulunduğu varsayılmamalıdır.
 
 ### Durak eşleştirme testi
 
@@ -370,6 +508,26 @@ Aynı deney adıyla yeniden çalıştırma, kaydedilmiş sonuçlardan devam eder
 
 Test kayıtları Windows'ta `%LOCALAPPDATA%` altında ilgili `akilli-ulasim-*` klasörlerine yazılır. Bu klasörler otomatik olarak GitHub'a gönderilmez.
 
+## MOTAŞ Karşılaştırma ve Bakım Araçları
+
+Proje kökünde salt okunur veritabanı/rota kontrolü:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 vt_dogruluk_kontrol.py
+```
+
+Canlı kaynak karşılaştırması (veritabanına yazmaz, kaynak siteye HTTP istekleri yapar):
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 motas_karsilastir.py
+```
+
+Rapor ve okunan kaynaklar `rapor/motas_karsilastirma_*` altında tutulur. Okunamayan sayfa veya sınırlı tarama varsa karşılaştırma tamamlanmış sayılmaz. Eşleşme sonucu yalnız kontrol edilen alanlara aittir.
+
+`motas_farklarini_guncelle.py`, **27 Kasım 2026 tarihli sabit plana** aittir; yeni raporlardaki bütün farkları otomatik uygulayan genel güncelleyici değildir. Varsayılan çalıştırma salt okunur ön kontroldür. Yazma ancak `--uygula` ile yapılır; eski değerler kontrol edilir, etkilenen kayıtların yedeği alınır, işlem sonu kontrolü başarısızsa commit öncesi değişiklikler geri alınır. Güncel veritabanına bu eski planı yeniden uygulamak rutin kurulum adımı değildir.
+
+`sefer_kontrol.py` yalnız `veriler/` içindeki 100 ve 253 hatlarının yerel çizelge sayılarını inceler; canlı sefer doğrulaması yapmaz.
+
 ## Bilinen Sınırlamalar
 
 - Toplu taşıma verileri kaynak siteden indirilen kayıtları temsil eder; canlı araç veya sefer verisi değildir.
@@ -377,8 +535,11 @@ Test kayıtları Windows'ta `%LOCALAPPDATA%` altında ilgili `akilli-ulasim-*` k
 - Durak adıyla yapı veya işletme adı aynı olsa bile koordinatları aynı kabul edilmez.
 - Otomatik konum türü belirleme kuralları her belirsiz ifadeyi çözemez; gerektiğinde `durak` veya `adres` tercihi verilmelidir.
 - Yakın durak adayları yarıçap ve aday sayısıyla sınırlıdır.
-- `/rota/koordinat` ve `/rota/dogal-dil` uçları yalnız doğrudan hatları değerlendirir.
-- `/yol-tarifi` ucundaki tek aktarmalı arama henüz yeni koordinat ve doğal dil rota akışına bağlanmamıştır.
+- Rota araması doğrudan ve tek aktarmalı seçeneklerle sınırlıdır; birden fazla aktarma ve bütün ağ için en hızlı rota hesabı yapılmaz.
+- Konum takibi yalnız ilgili harita ekranı ön plandayken çalışır; arka plan veya kilitli ekran bildirimi yoktur.
+- Cihazın bildirdiği doğruluk ve kuş uçuşu yakınlığı, doğru durakta veya yolun doğru tarafında olduğunuzu garanti etmez.
+- Haritada güzergâh bölümü kesme yaklaşık durak–çizgi eşleştirmesine dayanır; kaynak geometrisindeki boşluklar ve belirsizlikler korunur.
+- Gerçek yolculukta otomatik yaklaşma uyarısı henüz saha testinden geçmemiştir.
 - Sefer saatleri hattın başlangıç durağındaki kalkış saatleridir; ara duraktan geçiş saati değildir.
 - Aktarmalarda araçların saat açısından birbirine yetişmesi hesaplanmaz.
 - Dönüş listesi olmayan hatlar için gidiş sırası ters çevrilerek dönüş üretilmez.
@@ -388,14 +549,13 @@ Test kayıtları Windows'ta `%LOCALAPPDATA%` altında ilgili `akilli-ulasim-*` k
 
 ## Planlanan Çalışmalar
 
-- Doğal dil ve koordinat rota akışına tek aktarmalı aramanın bağlanması
+- Gerçek yolculukta otomatik yaklaşma ve iki etaplı aktarma uyarılarının saha testi
+- Farklı Android cihazlar, konum izinleri ve zayıf ölçüm koşullarının değerlendirilmesi
 - Geliştirmede kullanılmamış adres ve rota örnekleriyle bağımsız değerlendirme
-- Belirsiz adresler ve durak adayları için kullanıcı seçimi
 - Doğal dil uçlarının yanıt süresinin iyileştirilmesi
 - Eşzamanlı yük ve kaynak tüketimi ölçümleri
-- Flutter mobil uygulaması
-- Haritada durak ve güzergâh gösterimi
-- Konum takibi ve durak yaklaşım uyarıları
+- Üretim API adresi, HTTPS ve bağımsız mobil dağıtımın hazırlanması
+- Gereksinime göre arka plan takibi ve sistem bildirimlerinin ayrıca tasarlanması
 
 ## Veri Kaynakları ve Atıf
 
