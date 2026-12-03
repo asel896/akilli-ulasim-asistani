@@ -1,5 +1,3 @@
-# vt tablolarini olusturan sql. baska bilgisayarda ayni vt olusturmak icin
-
 CREATE TABLE hatlar (
     hat_kodu VARCHAR(30) PRIMARY KEY,
     hat_adi TEXT NOT NULL,
@@ -82,3 +80,16 @@ CREATE TABLE guzergah_noktalari (
 
 CREATE INDEX idx_guzergahlar_hat_kodu
 ON guzergahlar(hat_kodu);
+
+
+CREATE TABLE IF NOT EXISTS sefer_saatleri (
+    sefer_id BIGSERIAL PRIMARY KEY,
+    hat_kodu VARCHAR(30) NOT NULL
+        REFERENCES hatlar(hat_kodu),
+    gun TEXT NOT NULL,
+    yon VARCHAR(10) NOT NULL
+        CHECK (yon IN ('gidis', 'donus')),
+    saat TIME NOT NULL,
+    aciklama TEXT NOT NULL DEFAULT '',
+    UNIQUE (hat_kodu, gun, yon, saat, aciklama)
+);
