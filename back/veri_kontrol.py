@@ -3,7 +3,7 @@ import requests
 from bs4 import BeautifulSoup
 
 
-# İç içe veriler arasında 2A hattını arıyoruz.
+
 def hat_bul(veri):
     if isinstance(veri, dict):
         if veri.get("code") == "2A" and veri.get("departureStops"):

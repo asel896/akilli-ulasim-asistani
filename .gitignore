@@ -19,10 +19,10 @@ hat_sayfasi.html
 *.inis_yedek_*
 *.yedek_*
 *.takip_yeni
-/rapor/motas_yedekler/
-/rapor/motas_karsilastirma_*/
-/rapor/motas_karsilastirma_*.zip
-/vt_kontrol_yedek_sonucu.txt
+/back/rapor/motas_yedekler/
+/back/rapor/motas_karsilastirma_*/
+/back/rapor/motas_karsilastirma_*.zip
+/back/vt_kontrol_yedek_sonucu.txt
 
 # Flutter generated and local files
 **/.dart_tool/

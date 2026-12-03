@@ -128,14 +128,14 @@ python -m venv .venv
 ### 2. Kütüphaneleri kurma
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r back/requirements.txt
 ```
 
 ### 3. Veritabanını hazırlama
 
 PostgreSQL'de UTF-8 kodlamasına sahip `akilli_ulasim` adlı boş bir veritabanı oluşturun.
 
-Bu veritabanında `schema.sql` ve ardından `yer_katalogu.sql` dosyalarını çalıştırın. `schema.sql` sefer saatleri tablosunu da içerir; `sefer_saatleri.sql` aynı tabloyu ayrı kurmak için korunmuştur ve `IF NOT EXISTS` kullanır. SQL dosyaları tablo yapısını oluşturur; hat/durak verilerinin aktarılması ayrıca gerekir.
+Bu veritabanında `back/schema.sql` ve ardından `back/yer_katalogu.sql` dosyalarını çalıştırın. `back/schema.sql` sefer saatleri tablosunu da içerir; `back/sefer_saatleri.sql` aynı tabloyu ayrı kurmak için korunmuştur ve `IF NOT EXISTS` kullanır. SQL dosyaları tablo yapısını oluşturur; hat/durak verilerinin aktarılması ayrıca gerekir.
 
 ### 4. Bağlantı ayarları
 
@@ -155,7 +155,9 @@ GEMINI_API_KEY=kendi_gemini_api_anahtariniz
 ### 5. Bağlantıyı test etme
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 db_baglanti.py
+Push-Location back
+..\.venv\Scripts\python.exe -X utf8 db_baglanti.py
+Pop-Location
 ```
 
 ### 6. API'yi çalıştırma
@@ -163,7 +165,9 @@ GEMINI_API_KEY=kendi_gemini_api_anahtariniz
 Veri aktarımını tamamladıktan sonra:
 
 ```powershell
-.\.venv\Scripts\python.exe -m fastapi dev main.py
+Push-Location back
+..\.venv\Scripts\python.exe -m fastapi dev main.py
+Pop-Location
 ```
 
 - API: http://127.0.0.1:8000
@@ -177,19 +181,21 @@ Bu komut geliştirme sunucusunu başlatır.
 Komutları aşağıdaki sırayla çalıştırın:
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 hat_listesi.py
-.\.venv\Scripts\python.exe -X utf8 hatlari_indir.py
-.\.venv\Scripts\python.exe -X utf8 veri_dogrulama.py
-.\.venv\Scripts\python.exe -X utf8 yon_kontrol.py
-.\.venv\Scripts\python.exe -X utf8 durak_tutarlilik.py
-.\.venv\Scripts\python.exe -X utf8 veri_aktar.py
-.\.venv\Scripts\python.exe -X utf8 hat_bilgileri_guncelle.py
-.\.venv\Scripts\python.exe -X utf8 guzergah_aktar.py
-.\.venv\Scripts\python.exe -X utf8 guzergah_kontrol.py
-.\.venv\Scripts\python.exe -X utf8 seferleri_aktar.py
+Push-Location back
+..\.venv\Scripts\python.exe -X utf8 hat_listesi.py
+..\.venv\Scripts\python.exe -X utf8 hatlari_indir.py
+..\.venv\Scripts\python.exe -X utf8 veri_dogrulama.py
+..\.venv\Scripts\python.exe -X utf8 yon_kontrol.py
+..\.venv\Scripts\python.exe -X utf8 durak_tutarlilik.py
+..\.venv\Scripts\python.exe -X utf8 veri_aktar.py
+..\.venv\Scripts\python.exe -X utf8 hat_bilgileri_guncelle.py
+..\.venv\Scripts\python.exe -X utf8 guzergah_aktar.py
+..\.venv\Scripts\python.exe -X utf8 guzergah_kontrol.py
+..\.venv\Scripts\python.exe -X utf8 seferleri_aktar.py
+Pop-Location
 ```
 
-İndirilen dosyalar `veriler/` klasöründe tutulur ve GitHub'a yüklenmez. Veri toplama kodları kaynak sitenin mevcut yapısına bağlıdır.
+İndirilen dosyalar `back/veriler/` klasöründe tutulur ve GitHub'a yüklenmez. Veri toplama kodları kaynak sitenin mevcut yapısına bağlıdır.
 
 `veri_aktar.py` ilk aktarım için hazırlanmıştır. Mevcut kayıtlarla çakışan kayıtları atlar; veri güncelleme veya eski kayıtları silme yapmaz.
 
@@ -198,7 +204,9 @@ Komutları aşağıdaki sırayla çalıştırın:
 Tablolar oluşturulduktan ve `.env` bağlantısı hazırlandıktan sonra isteğe bağlı yer kataloğu yükleyicisi:
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 yerleri_ekle.py
+Push-Location back
+..\.venv\Scripts\python.exe -X utf8 yerleri_ekle.py
+Pop-Location
 ```
 
 **Bu komut veritabanına yazar.** `manuel` kaynaklı kayıtları ekler; aynı kaynak/kimlikteki kayıtların adını, türünü ve koordinatını günceller, alternatif adlarını yeniden yükler. Mevcut kayıtlar elle düzenlendiyse önce yedekleyin ve betiği inceleyin. İçindeki koordinatlar bağımsız doğruluk kanıtı değildir.
@@ -455,7 +463,9 @@ Aşağıdaki birim/widget testleri için çalışan FastAPI veya canlı Gemini g
 Proje kökünde Python testleri:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_rota_guvenilirligi test_guzergah_kesme test_harita_guzergahi -v
+Push-Location back
+..\.venv\Scripts\python.exe -m unittest test_rota_guvenilirligi test_guzergah_kesme test_harita_guzergahi test_konum_onerileri test_secili_konum_rotasi -v
+Pop-Location
 ```
 
 Flutter testleri `mobil` klasöründe:
@@ -473,7 +483,9 @@ Aşağıdaki HTTP adres değerlendirmeleri ise FastAPI açıkken başka terminal
 Mevcut sabitlenmiş `adres_testi_beklentiler.json` dosyasıyla:
 
 ```powershell
-.\.venv\Scripts\python.exe .\adres_testi.py --aralik 15
+Push-Location back
+..\.venv\Scripts\python.exe .\adres_testi.py --aralik 15
+Pop-Location
 ```
 
 Tamamlanan sorgular korunur. Gemini 429 yanıtlarında betik bekleyip yeniden deneyebilir. Süre sınırları günlük kotayı artırmaz.
@@ -482,10 +494,12 @@ Beklenti dosyası testten önce hazırlanmış ve kontrol edilmiş olmalıdır. 
 
 ### Koordinat referanslarını ilk kez hazırlama
 
-Ham MOTAŞ JSON dosyaları `veriler/` klasöründeyken:
+Ham MOTAŞ JSON dosyaları `back/veriler/` klasöründeyken:
 
 ```powershell
-.\.venv\Scripts\python.exe .\adres_testi.py --koordinat-hazirla
+Push-Location back
+..\.venv\Scripts\python.exe .\adres_testi.py --koordinat-hazirla
+Pop-Location
 ```
 
 Bu adım API'ye istek göndermez.
@@ -493,7 +507,9 @@ Bu adım API'ye istek göndermez.
 ### Koordinat testi
 
 ```powershell
-.\.venv\Scripts\python.exe .\adres_testi.py --koordinat --aralik 15
+Push-Location back
+..\.venv\Scripts\python.exe .\adres_testi.py --koordinat --aralik 15
+Pop-Location
 ```
 
 ### Düzeltilmiş referanslarla ayrı ölçüm
@@ -501,7 +517,9 @@ Bu adım API'ye istek göndermez.
 Önceki referans dosyası mevcutken:
 
 ```powershell
-.\.venv\Scripts\python.exe .\adres_testi.py --koordinat --koordinat-v2 --deney duzeltme-1 --aralik 15
+Push-Location back
+..\.venv\Scripts\python.exe .\adres_testi.py --koordinat --koordinat-v2 --deney duzeltme-1 --aralik 15
+Pop-Location
 ```
 
 Aynı deney adıyla yeniden çalıştırma, kaydedilmiş sonuçlardan devam eder. Kod değişikliğinden sonra yeni bir ölçüm yapmak için farklı bir deney adı kullanın.
@@ -513,20 +531,24 @@ Test kayıtları Windows'ta `%LOCALAPPDATA%` altında ilgili `akilli-ulasim-*` k
 Proje kökünde salt okunur veritabanı/rota kontrolü:
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 vt_dogruluk_kontrol.py
+Push-Location back
+..\.venv\Scripts\python.exe -X utf8 vt_dogruluk_kontrol.py
+Pop-Location
 ```
 
 Canlı kaynak karşılaştırması (veritabanına yazmaz, kaynak siteye HTTP istekleri yapar):
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 motas_karsilastir.py
+Push-Location back
+..\.venv\Scripts\python.exe -X utf8 motas_karsilastir.py
+Pop-Location
 ```
 
-Rapor ve okunan kaynaklar `rapor/motas_karsilastirma_*` altında tutulur. Okunamayan sayfa veya sınırlı tarama varsa karşılaştırma tamamlanmış sayılmaz. Eşleşme sonucu yalnız kontrol edilen alanlara aittir.
+Rapor ve okunan kaynaklar `back/rapor/motas_karsilastirma_*` altında tutulur. Okunamayan sayfa veya sınırlı tarama varsa karşılaştırma tamamlanmış sayılmaz. Eşleşme sonucu yalnız kontrol edilen alanlara aittir.
 
 `motas_farklarini_guncelle.py`, **27 Kasım 2026 tarihli sabit plana** aittir; yeni raporlardaki bütün farkları otomatik uygulayan genel güncelleyici değildir. Varsayılan çalıştırma salt okunur ön kontroldür. Yazma ancak `--uygula` ile yapılır; eski değerler kontrol edilir, etkilenen kayıtların yedeği alınır, işlem sonu kontrolü başarısızsa commit öncesi değişiklikler geri alınır. Güncel veritabanına bu eski planı yeniden uygulamak rutin kurulum adımı değildir.
 
-`sefer_kontrol.py` yalnız `veriler/` içindeki 100 ve 253 hatlarının yerel çizelge sayılarını inceler; canlı sefer doğrulaması yapmaz.
+`sefer_kontrol.py` yalnız `back/veriler/` içindeki 100 ve 253 hatlarının yerel çizelge sayılarını inceler; canlı sefer doğrulaması yapmaz.
 
 ## Bilinen Sınırlamalar
 
@@ -569,3 +591,12 @@ Nominatim kullanımı sırasında istekler sınırlandırılır ve sonuçlar ön
 ## Geliştiren
 
 Asel Ünlü — İnönü Üniversitesi, Bilgisayar Mühendisliği
+
+
+## Klas?r D?zeni
+
+- `back/`: FastAPI, Python ara?lar?, SQL dosyalar? ve backend testleri.
+- `mobil/`: Flutter uygulamas? ve Flutter testleri.
+- `.venv/`: Proje k?k?ndeki Python sanal ortam?.
+
+A?a??daki kurulum ve ?al??t?rma ?rnekleri proje k?k?nden ba?lat?l?r. Backend komutlar?nda `Push-Location back` ilgili klas?re ge?er; `Pop-Location` proje k?k?ne d?ner.
