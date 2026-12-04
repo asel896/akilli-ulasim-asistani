@@ -4,10 +4,10 @@ from __future__ import annotations
 import math
 import re
 import time
-import unicodedata
 from functools import lru_cache
 from threading import Lock
 from typing import Any
+from arama_normalizasyonu import sayi_yazimini_birlestir
 
 import requests
 
@@ -23,10 +23,7 @@ class GeocodingError(Exception):
 
 
 def _temizle(metin):
-    metin = unicodedata.normalize("NFKD", metin.casefold().replace("ı", "i"))
-    return re.sub(r"[^a-z0-9]+", " ", "".join(
-        c for c in metin if not unicodedata.combining(c)
-    )).strip()
+    return sayi_yazimini_birlestir(metin)
 
 
 def adresi_malatya_ile_tamamla(adres: str) -> str:
@@ -40,6 +37,13 @@ def _sorgular(adres):
 
     ilk = adresi_malatya_ile_tamamla(adres)
     yield {"q": ilk}
+    sayili = sayi_yazimini_birlestir(adres)
+
+    if re.search(r"\d", sayili):
+        sayili_sorgu = adresi_malatya_ile_tamamla(sayili)
+
+        if sayili_sorgu != ilk:
+            yield {"q": sayili_sorgu}
     virgulsuz = " ".join(ilk.replace(",", " ").split())
     if virgulsuz != ilk:
         yield {"q": virgulsuz}
@@ -181,6 +185,14 @@ def _uygun_sonuc(sonuc):
 
 def _ad_eslesiyor(adres, aday):
     aranan = _temizle(adres.split(",")[0])
+
+    kategori = aday.get("category") or aday.get("class")
+
+    if (
+        re.search(r"\bparki?\b", aranan)
+        and kategori == "highway"
+    ):
+        return False
 
     if not aranan:
         return False

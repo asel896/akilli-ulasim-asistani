@@ -102,6 +102,36 @@ class YerIndeksi:
             if kelimeler <= set(ad.split())
         ]
 
+
+        sorgudaki_adlar = [
+            ad
+            for ad in aday_adlar
+            if (
+                len(ad.split()) >= 2
+                and set(ad.split()) - GENEL_SOZCUKLER
+                and f" {ad} " in f" {q} "
+                and (
+                    kelimeler - set(ad.split())
+                ) <= GENEL_SOZCUKLER
+                and (
+                    {"fakultesi", "yuksekokulu", "kampusu"}
+                    & kelimeler
+                ) <= set(ad.split())
+            )
+        ]
+
+        if sorgudaki_adlar:
+            en_uzun = max(
+                len(ad.split())
+                for ad in sorgudaki_adlar
+            )
+
+            yield "ad_sorguda", [
+                ad
+                for ad in sorgudaki_adlar
+                if len(ad.split()) == en_uzun
+            ]
+
         maliyetler = []
 
         for ad in aday_adlar:
@@ -149,7 +179,28 @@ class YerIndeksi:
             yerler.sort(key=lambda d: (len(d["ad"]), d["ad"], d["yer_id"]))
 
             
-            kesin = asama in KESIN_ASAMALAR and len(yerler) == 1
+            kelimeler = set(q.split())
+            ayirt_edici = kelimeler - GENEL_SOZCUKLER
+
+            tek_belirgin_aday = (
+                asama == "tum_sozcuk"
+                and len(yerler) == 1
+                and len(kelimeler) >= 2
+                and bool(ayirt_edici)
+                and (
+                    set(
+                        yer_metni(yerler[0]["eslesen_ad"]).split()
+                    ) - kelimeler
+                ) <= {"ogrenci"}
+            )
+
+            kesin = (
+                len(yerler) == 1
+                and (
+                    asama in KESIN_ASAMALAR
+                    or tek_belirgin_aday
+                )
+            )
 
             return {
                 "durum": "kesin" if kesin else "secim_gerekli",

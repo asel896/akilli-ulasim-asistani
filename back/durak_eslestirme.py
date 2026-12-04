@@ -1,7 +1,7 @@
 import re
 import unicodedata
 from collections import defaultdict
-
+from arama_normalizasyonu import sayi_yazimini_birlestir
 
 ESDEGERLER = {
     "cad": "cadde",
@@ -51,6 +51,8 @@ def eslestirme_metni(metin):
         if not unicodedata.combining(c)
     )
     metin = re.sub(r"[^a-z0-9]+", " ", metin)
+    
+    metin = sayi_yazimini_birlestir(metin)
 
     return " ".join(
         ESDEGERLER.get(k, k)
