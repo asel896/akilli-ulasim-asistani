@@ -9,7 +9,11 @@ import time
 from collections import defaultdict
 from threading import Lock
 
-from durak_eslestirme import benzerlik_maliyeti, eslestirme_metni
+from durak_eslestirme import (
+    benzerlik_maliyeti,
+    eslestirme_metni,
+    harf_uzakligi,
+)
 
 _log = logging.getLogger(__name__)
 
@@ -51,6 +55,56 @@ def yer_metni(metin):
 
     return " ".join(kelimeler)
 
+def _coklu_yazim_maliyeti(aranan, aday):
+    a = aranan.split()
+    b = aday.split()
+
+    if len(a) != len(b) or len(a) < 2:
+        return None
+
+    if re.findall(r"\d+", aranan) != re.findall(r"\d+", aday):
+        return None
+
+    kurum_turleri = {
+        "universitesi", "fakultesi", "hastanesi",
+        "yurdu", "yuksekokulu", "kampusu",
+    }
+
+    toplam = 0
+    hatali_kelime = 0
+    uzunluk = sum(len(k) for k in a)
+
+    for x, y in zip(a, b):
+        if x == y:
+            continue
+
+        if (
+            not x.isalpha()
+            or not y.isalpha()
+            or min(len(x), len(y)) < 4
+            or x[0] != y[0]
+            or x in kurum_turleri
+            or y in kurum_turleri
+        ):
+            return None
+
+        maliyet = harf_uzakligi(x, y)
+
+        if maliyet > 2:
+            return None
+
+        toplam += maliyet
+        hatali_kelime += 1
+
+    if (
+        hatali_kelime == 0
+        or hatali_kelime > 2
+        or toplam > 3
+        or toplam / max(uzunluk, 1) > 0.30
+    ):
+        return None
+
+    return toplam
 
 class YerIndeksi:
     """satirlar: (yer_id, ad, tur, enlem, boylam, eslesen_ad) demetleri."""
@@ -136,6 +190,42 @@ class YerIndeksi:
 
         for ad in aday_adlar:
             maliyet = benzerlik_maliyeti(q, ad)
+
+            if maliyet is None:
+                maliyet = _coklu_yazim_maliyeti(q, ad)
+
+            if maliyet is None:
+                arananlar = q.split()
+                adaylar = ad.split()
+
+                if (
+                    len(arananlar) >= 2
+                    and len(arananlar) == len(adaylar)
+                ):
+                    farklar = [
+                        (aranan, aday)
+                        for aranan, aday in zip(arananlar, adaylar)
+                        if aranan != aday
+                    ]
+
+                    ortak_ozgun = {
+                        aranan
+                        for aranan, aday in zip(arananlar, adaylar)
+                        if aranan == aday
+                    } - GENEL_SOZCUKLER
+
+                    if len(farklar) == 1 and ortak_ozgun:
+                        aranan, aday = farklar[0]
+
+                        if (
+                            len(aranan) == 3
+                            and len(aday) == 4
+                            and aranan.isalpha()
+                            and aday.isalpha()
+                            and aranan[0] == aday[0]
+                            and harf_uzakligi(aranan, aday) == 1
+                        ):
+                            maliyet = 1
 
             if maliyet is not None:
                 maliyetler.append((maliyet, ad))

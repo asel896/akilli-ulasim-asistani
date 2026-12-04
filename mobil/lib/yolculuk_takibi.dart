@@ -120,6 +120,7 @@ class _YolculukTakibiState extends State<YolculukTakibi>
   }
 
   Future<void> _baslat() async {
+    debugPrint('Takip: baslat dugmesine basildi.');
     if (_aktif || _baslatiliyor) return;
     if (_tamamlandi) {
       _etap = 0;
@@ -147,6 +148,7 @@ class _YolculukTakibiState extends State<YolculukTakibi>
     final nesil = ++_nesil;
     try {
       final akis = await _akisiHazirla();
+      debugPrint('Takip: konum akisi hazirlandi.');
       if (!mounted || nesil != _nesil) return;
       _yaklasma = YaklasmaKontrolu(lat, lon);
       _sonIyiKonum = _simdi;
@@ -173,6 +175,7 @@ class _YolculukTakibiState extends State<YolculukTakibi>
           if (sonuc.uyari) _yaklasmaUyarisi();
         },
         onError: (Object hata) {
+          debugPrint('Takip konum hatasi: $hata');
           if (!mounted || nesil != _nesil) return;
           final mesaj = hata is PermissionDeniedException
               ? 'Konum izni verilmedi veya kaldırıldı.'
@@ -198,6 +201,7 @@ class _YolculukTakibiState extends State<YolculukTakibi>
         }
       });
     } catch (hata) {
+      debugPrint('Takip baslatma hatasi: $hata');
       if (mounted && nesil == _nesil) {
         _duraklat(hata.toString().replaceFirst('Exception: ', ''));
       }

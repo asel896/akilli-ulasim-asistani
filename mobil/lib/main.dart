@@ -50,6 +50,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _baslangic = TextEditingController();
   final _hedef = TextEditingController();
 
+
   bool _yukleniyor = false;
   bool _konumAliniyor = false;
   Map<String, double>? _cihazKonumu;
@@ -190,6 +191,70 @@ class _RotaEkraniState extends State<RotaEkrani> {
     final secimDuraklari = _secimDuraklari(konum);
 
     final yerAdaylari = _yerAdaylari(konum);
+
+    if (yerAdaylari.isNotEmpty) {
+      final tekAday = yerAdaylari.length == 1;
+
+      return showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(
+            tekAday
+                ? 'Bunu mu demek istedin?'
+                : '$baslik için hangi yeri kastettin?',
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Yazdığın: $ad'),
+                const SizedBox(height: 12),
+                Text(
+                  tekAday
+                      ? yerAdaylari.first['ad'].toString()
+                      : 'Gitmek istediğin yeri seç.',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Onayından sonra yerin harita konumu '
+                  'aranacak ve rota hesaplanacak.',
+                ),
+                if (!tekAday) ...[
+                  const SizedBox(height: 16),
+                  for (final yer in yerAdaylari)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(
+                          dialogContext,
+                          'yer|${yer['yer_id']}',
+                        ),
+                        child: Text(yer['ad'].toString()),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Vazgeç'),
+            ),
+            if (tekAday)
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  'yer|${yerAdaylari.first['yer_id']}',
+                ),
+                child: const Text('Evet, bunu kullan'),
+              ),
+          ],
+        ),
+      );
+    }
 
     return showDialog<String>(
       context: context,
@@ -1010,6 +1075,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
   Widget build(BuildContext context) {
     final liste = _liste(_sonuc?['secenekler']);
 
+    final anaSecenekler = liste.where(
+      (s) =>
+          _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] != true,
+    ).toList();
+
+    final digerBinisler = liste.where(
+      (s) =>
+          _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] == true,
+    ).toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Akıllı Ulaşım Asistanı')),
       body: SafeArea(
@@ -1108,7 +1183,31 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   _anlasilanKonum('hedef', 'Anlaşılan hedef'),
                 ],
                 const SizedBox(height: 12),
-                ...liste.map((s) => _rotaKarti(_nesne(s))),
+                
+                ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
+                if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'Yer adıyla eşleşen biniş duraklarından seçenek '
+                      'bulunamadı. Diğer biniş duraklarını aşağıdan '
+                      'inceleyebilirsin.',
+                    ),
+                  ),
+                if (digerBinisler.isNotEmpty)
+                  ExpansionTile(
+                    title: const Text('Başka duraktan binilen seçenekler'),
+                    subtitle: const Text(
+                      'Başlangıç yeriyle aynı adı taşımayan bir durağa '
+                      'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
+                    ),
+                    children: [
+                      ...digerBinisler.map(
+                        (s) => _rotaKarti(_nesne(s)),
+                      ),
+                    ],
+                  ),
+
                 if (liste.isNotEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 12),

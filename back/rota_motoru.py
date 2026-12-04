@@ -88,12 +88,12 @@ def adaylari_bul(konum, duraklar, yaricap):
         ):
             continue
 
-        if alan is not None:
-            if not alan.covers(Point(lon, lat)):
-                continue
+        alan_icinde = (
+            alan is not None
+            and alan.covers(Point(lon, lat))
+        )
 
-            # Alan içinde olmak belirli binaya
-            # sıfır metre uzaklıkta olmak değildir.
+        if alan_icinde:
             uzaklik = None
         else:
             uzaklik = mesafe(
@@ -114,7 +114,7 @@ def adaylari_bul(konum, duraklar, yaricap):
                 "enlem": lat,
                 "boylam": lon,
                 "mesafe_metre": uzaklik,
-                "alan_icinde": alan is not None,
+                "alan_icinde": alan_icinde,
             }
         )
 
@@ -239,6 +239,7 @@ def hesapla(
                 bd, id_ = bas[b[1]], bit[i[1]]
 
                 skor = (
+                    1 if bd.get("baska_binis_duragi") else 0,
                     erisim(bd) + erisim(id_),
                     i[0] - b[0],
                     b[1],
@@ -344,6 +345,7 @@ def hesapla(
             for b in yol:
                 if b[1] in bas and b[0] < t[0]:
                     skor = (
+                        1 if bas[b[1]].get("baska_binis_duragi") else 0,
                         erisim(bas[b[1]]),
                         t[0] - b[0],
                         b[1],

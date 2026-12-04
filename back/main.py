@@ -62,6 +62,7 @@ class AdresCozIstegi(BaseModel):
 
 
 class DogalDilRotaIstegi(BaseModel):
+    yakindaki_duraklari_kullan: bool = False
     baslangic_metni: str | None = Field(
         default=None,
         min_length=1,
@@ -375,23 +376,37 @@ def konumu_coz(yer, tercih="otomatik", yer_id=None):
 
         if katalog["durum"] == "secim_gerekli":
             toplam = katalog.get("toplam_aday", 0)
+            adaylar = katalog.get("yerler") or []
 
-            sonuc["cozum_turu"] = "adres_netlestirme_gerekli"
-            sonuc["netlestirme_gerekli"] = True
             sonuc["eslesme_sayisi"] = toplam
             sonuc["birden_fazla_eslesme"] = toplam > 1
 
-            if toplam > 1:
+            if (
+                adaylar
+                and katalog.get("eslesme_turu") != "ad_sorguda"
+            ):
+                sonuc["cozum_turu"] = "yer_secimi_gerekli"
+                sonuc["yer_adaylari"] = [
+                    {
+                        "yer_id": aday["yer_id"],
+                        "ad": aday["ad"],
+                        "tur": aday["tur"],
+                    }
+                    for aday in adaylar
+                ]
+
                 return sonuc, (
-                    "Bu adla birden fazla yer bulundu. "
-                    "Mahalle, ilçe, kurumun tam adı veya "
-                    "açık adres ekleyerek netleştir."
+                    "Benzer bir yer bulundu. Onaylayarak devam et."
+                    if toplam == 1
+                    else "Birden fazla yer bulundu. Gitmek istediğin yeri seç."
                 )
+
+            sonuc["cozum_turu"] = "adres_netlestirme_gerekli"
+            sonuc["netlestirme_gerekli"] = True
 
             return sonuc, (
                 "Yazdığın yer kesin olarak eşleştirilemedi. "
-                "Kurumun tam adını, mahallesini veya "
-                "açık adresini yaz."
+                "Kurumun tam adını, mahallesini veya açık adresini yaz."
             )
 
         if katalog["durum"] == "kesin":
@@ -1132,6 +1147,11 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         istek.yaricap_metre,
     )
 
+
+    from durak_secimi import binis_adaylarini_isaretle
+
+    bas = binis_adaylarini_isaretle(baslangic, bas)
+
     for konum, adaylar in (
         (baslangic, bas),
         (hedef, son),
@@ -1146,12 +1166,13 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 )
                 continue
 
+        
             konum["arama_kapsami"] = (
-                "Harita kaydının alan sınırları içindeki duraklar."
-                if any(d.get("alan_icinde") for d in adaylar)
-                else (
-                    "Alan içi durak eşleşmesi yok; harita noktasının "
-                    "çevresi aranıyor. Tüm bölgeyi kapsadığı varsayılmaz."
+            "Harita kaydının alan sınırları içindeki duraklar."
+            if any(d.get("alan_icinde") for d in adaylar)
+            else (
+                "Harita noktasının çevresindeki duraklar aranıyor. "
+                "Erişim mesafeleri kuş uçuşudur."
                 )
             )
 
@@ -1160,6 +1181,8 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         son,
         istek.sonuc_limiti,
     )
+
+
 
     cevap = harita_koordinatlarini_ekle(
         cevap,
