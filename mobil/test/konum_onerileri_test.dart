@@ -195,7 +195,7 @@ void main() {
     await tester.tap(baslik);
     await tester.pumpAndSettle();
 
-    final durak = find.text('Spor Kompleksi');
+    final durak = find.text('Spor Kompleksi · 13008');
 
     await tester.scrollUntilVisible(
       durak,

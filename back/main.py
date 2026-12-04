@@ -263,6 +263,28 @@ def konumu_coz(yer, tercih="otomatik", yer_id=None):
     if not yer:
         return sonuc, "Yer bilgisi anlaşılamadı."
 
+    genel_yerler = {
+        "belediye", "belediyesi",
+        "yurt", "yurdu",
+        "hastane", "hastanesi",
+        "universite", "universitesi",
+        "okul", "okulu",
+        "avm",
+    }
+
+    if (
+        yer_id is None
+        and tercih != "durak"
+        and metni_normalize_et(yer).strip() in genel_yerler
+    ):
+        sonuc["cozum_turu"] = "adres_netlestirme_gerekli"
+        sonuc["netlestirme_gerekli"] = True
+        return sonuc, (
+            f"“{yer}” tek başına yeterince açık değil. "
+            "Gitmek istediğin yerin tam adını, mahallesini "
+            "veya ilçesini yaz."
+        )
+
     if yer_cok_genel_mi(yer):
         sonuc["cozum_turu"] = "yetersiz_bilgi"
         return sonuc, (

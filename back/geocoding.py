@@ -63,6 +63,17 @@ def _sorgular(adres):
         yield sorgu
 
 
+    if len(parcalar) == 1 and kalan:
+        yield {
+            "amenity": kalan[0],
+            "state": "Malatya",
+            "country": "Türkiye",
+        }
+        yield {
+            "q": f"{kalan[0]}, Malatya, Türkiye",
+            "layer": "poi",
+        }
+
 def _http_ara(parametreler):
     global _last_request_at
     with _request_lock:

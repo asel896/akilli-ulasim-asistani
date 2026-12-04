@@ -469,9 +469,24 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Future<void> _rotaAra() async {
-    if (_yukleniyor ||
-        _konumAliniyor ||
-        !(_form.currentState?.validate() ?? false)) {
+        if (_yukleniyor || _konumAliniyor) {
+      return;
+    }
+
+    final formGecerli = _form.currentState?.validate();
+    final baslangicBos = _baslangic.text.trim().isEmpty;
+    final hedefBos = _hedef.text.trim().isEmpty;
+
+    if (formGecerli == false) {
+      return;
+    }
+
+    if (baslangicBos || hedefBos) {
+      _hataGoster(
+        baslangicBos
+            ? 'Başlangıç yerini yaz.'
+            : 'Hedef yerini yaz.',
+      );
       return;
     }
 
@@ -832,9 +847,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 
-  Widget _rotaKarti(Map<String, dynamic> secenek) {
+    Widget _rotaKarti(Map<String, dynamic> secenek) {
     final aktarmali = _sonuc?['sonuc_turu'] == 'tek_aktarma';
-
     final birinci = _nesne(secenek['birinci_hat']);
     final ikinci = _nesne(secenek['ikinci_hat']);
     final aktarma = _nesne(secenek['aktarma']);
@@ -851,16 +865,98 @@ class _RotaEkraniState extends State<RotaEkrani> {
         ? '${birinci['hat_kodu']} → ${ikinci['hat_kodu']}'
         : secenek['hat_kodu']?.toString() ?? 'Hat';
 
+    String durakEtiketi(dynamic deger) {
+      final durak = _nesne(deger);
+      final kod = durak['durak_kodu']?.toString();
+      final ad = _durakAdi(durak);
+
+      if (kod == null || kod.isEmpty) {
+        return ad;
+      }
+
+      if (ad == 'DK$kod' || ad == 'Durak bilgisi yok') {
+        return 'Adı kayıtlı olmayan durak · $kod';
+      }
+
+      return '$ad · $kod';
+    }
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(baslik, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              baslik,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
-            Text(aktarmali ? 'Tek aktarma' : 'Doğrudan'),
-            if (!aktarmali) Text(_yon(secenek['yon'])),
+            Text(
+              aktarmali
+                  ? 'Tek aktarmalı yolculuk'
+                  : 'Aktarmasız yolculuk',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Bu seçenek aşağıdaki biniş ve iniş duraklarını kullanır. '
+              'Hat, yazdığın yerin önünden geçmeyebilir. '
+              'Duraklara erişim için yürümen gerekebilir.',
+            ),
+            const SizedBox(height: 16),
+            Text('1. Biniş durağına git: ${durakEtiketi(binis)}'),
+            _erisimMesafesi(
+              binis,
+              'Başlangıcın harita noktasından bu durağa',
+            ),
+            const SizedBox(height: 12),
+            Text(
+              aktarmali
+                  ? '2. ${birinci['hat_kodu']} hattına bin '
+                        '— ${_yon(birinci['yon'])}'
+                  : '2. $baslik hattına bin '
+                        '— ${_yon(secenek['yon'])}',
+            ),
+            if (aktarmali) ...[
+              const SizedBox(height: 12),
+              Text(
+                '3. Aktarma için in: '
+                '${durakEtiketi(aktarma['inilecek_durak'])}',
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '4. İkinci biniş durağına git: '
+                '${durakEtiketi(aktarma['binilecek_durak'])}',
+              ),
+              if (mesafe is num && mesafe.isFinite && mesafe >= 0)
+                Text(
+                  'Duraklar arası yaklaşık ${mesafe.round()} m '
+                  '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
+                ),
+              const SizedBox(height: 12),
+              Text(
+                '5. ${ikinci['hat_kodu']} hattına bin '
+                '— ${_yon(ikinci['yon'])}',
+              ),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              '${aktarmali ? 6 : 3}. İniş durağında in: '
+              '${durakEtiketi(inis)}',
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.',
+            ),
+            _erisimMesafesi(
+              inis,
+              'Bu duraktan hedefin harita noktasına',
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Gösterilen mesafeler yürüyüş rotası değildir. '
+              'Yaya geçitleri, girişler ve yol engelleri hesaplanmadı.',
+            ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               icon: const Icon(Icons.map_outlined),
@@ -875,40 +971,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 ),
               ),
             ),
-            Text('Biniş: ${_durakAdi(binis)}'),
-            _erisimMesafesi(binis, 'Başlangıç konumundan biniş durağına'),
             _binisSecenekleri(secenek),
-            if (aktarmali) ...[
-              const SizedBox(height: 12),
-              Text(
-                '${birinci['hat_kodu']} — '
-                '${_yon(birinci['yon'])}',
-              ),
-              Text(
-                'Aktarma için iniş: '
-                '${_durakAdi(aktarma['inilecek_durak'])}',
-              ),
-              Text(
-                'İkinci araca biniş: '
-                '${_durakAdi(aktarma['binilecek_durak'])}',
-              ),
-              Text(
-                '${ikinci['hat_kodu']} — '
-                '${_yon(ikinci['yon'])}',
-              ),
-              if (mesafe is num && mesafe.isFinite && mesafe >= 0)
-                Text(
-                  'Aktarma arası yaklaşık '
-                  '${mesafe.round()} m (kuş uçuşu).',
-                ),
-            ],
-            const SizedBox(height: 12),
-            Text('İniş: ${_durakAdi(inis)}'),
-            _erisimMesafesi(
-              inis,
-              'İniş durağından hedefin haritada '
-              'bulunan konumuna',
-            ),
             if (uygunInisler.length > 1)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
@@ -917,14 +980,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   for (final d in uygunInisler)
                     ListTile(
                       leading: const Icon(Icons.location_on_outlined),
-                      title: Text(_durakAdi(d)),
+                      title: Text(durakEtiketi(d)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (d['durak_kodu']?.toString() ==
+                              inis['durak_kodu']?.toString())
+                            const Text('Kartta gösterilen iniş durağı'),
+                          _erisimMesafesi(
+                            d,
+                            'Bu duraktan hedefin harita noktasına',
+                          ),
+                        ],
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _yukleniyor || _konumAliniyor
                           ? null
                           : () => _durakSec(false, d),
-                      subtitle: d['durak_kodu'] == inis['durak_kodu']
-                          ? const Text('Kartta gösterilen iniş durağı')
-                          : null,
                     ),
                 ],
               ),
