@@ -197,7 +197,7 @@ def hesapla(
                 "veya tek aktarmalı rota bulunamadı."
             )
         elif tur == "dogrudan":
-            mesaj = "Doğrudan hat bulundu."
+            mesaj = "Aktarmasız seçenekler bulundu."
         else:
             mesaj = "Tek aktarmalı seçenek bulundu."
 
