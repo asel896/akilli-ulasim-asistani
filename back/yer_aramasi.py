@@ -3,6 +3,7 @@
 Türkçe karakter, ek/kısaltma ve kontrollü yazım benzerliğiyle eşleştirir.
 Emin olmadığında rastgele yer seçmez; adayları döndürüp seçtirir.
 """
+
 import logging
 import re
 import time
@@ -45,15 +46,21 @@ KESIN_ASAMALAR = ("tam", "bosluksuz")
 
 def yer_metni(metin):
     """Yer adını karşılaştırma biçimine getirir."""
-    metin = re.sub(r"['’ʼ`´]\w*", "", str(metin or ""))  # İnönü'ne -> İnönü
-    metin = eslestirme_metni(metin).replace("alisveris merkezi", "avm")
+    metin = re.sub(r"['’ʼ`´]\w*", "", str(metin or ""))
+    metin = eslestirme_metni(metin).replace(
+        "alisveris merkezi",
+        "avm",
+    )
 
     kelimeler = []
 
     for k in metin.split():
-        kelimeler.extend(YER_ESDEGERLERI.get(k, k).split())
+        kelimeler.extend(
+            YER_ESDEGERLERI.get(k, k).split()
+        )
 
     return " ".join(kelimeler)
+
 
 def _coklu_yazim_maliyeti(aranan, aday):
     a = aranan.split()
@@ -101,6 +108,67 @@ def _coklu_yazim_maliyeti(aranan, aday):
         or hatali_kelime > 2
         or toplam > 3
         or toplam / max(uzunluk, 1) > 0.30
+    ):
+        return None
+
+    return toplam
+
+def _genis_oneri_maliyeti(aranan, aday):
+    a = aranan.split()
+    b = aday.split()
+
+    if len(a) < 2 or len(a) != len(b):
+        return None
+
+    if re.findall(r"\d+", aranan) != re.findall(r"\d+", aday):
+        return None
+
+    kurum_turleri = {
+        "universitesi", "fakultesi", "hastanesi",
+        "yurdu", "yuksekokulu", "kampusu",
+    }
+
+    toplam = 0
+    hatali = 0
+    uzunluk = sum(len(k) for k in a)
+    ozgun = False
+
+    for x, y in zip(a, b):
+        if (
+            y not in GENEL_SOZCUKLER
+            and min(len(x), len(y)) >= 6
+        ):
+            ozgun = True
+
+        if x == y:
+            continue
+
+        if (
+            not x.isalpha()
+            or not y.isalpha()
+            or min(len(x), len(y)) < 4
+            or x[0] != y[0]
+            or x in kurum_turleri
+            or y in kurum_turleri
+        ):
+            return None
+
+        maliyet = harf_uzakligi(x, y)
+        sinir = 3 if min(len(x), len(y)) >= 7 else 2
+
+        if maliyet > sinir:
+            return None
+
+        toplam += maliyet
+        hatali += 1
+
+    if (
+        not ozgun
+        or uzunluk < 12
+        or hatali == 0
+        or hatali > 2
+        or toplam > 5
+        or toplam / uzunluk > 0.35
     ):
         return None
 
@@ -156,7 +224,6 @@ class YerIndeksi:
             if kelimeler <= set(ad.split())
         ]
 
-
         sorgudaki_adlar = [
             ad
             for ad in aday_adlar
@@ -204,13 +271,19 @@ class YerIndeksi:
                 ):
                     farklar = [
                         (aranan, aday)
-                        for aranan, aday in zip(arananlar, adaylar)
+                        for aranan, aday in zip(
+                            arananlar,
+                            adaylar,
+                        )
                         if aranan != aday
                     ]
 
                     ortak_ozgun = {
                         aranan
-                        for aranan, aday in zip(arananlar, adaylar)
+                        for aranan, aday in zip(
+                            arananlar,
+                            adaylar,
+                        )
                         if aranan == aday
                     } - GENEL_SOZCUKLER
 
@@ -242,6 +315,26 @@ class YerIndeksi:
                 if maliyet == en_az
             ]
 
+        genis_adaylar = []
+
+        for ad in aday_adlar:
+            maliyet = _genis_oneri_maliyeti(q, ad)
+
+            if maliyet is not None:
+                genis_adaylar.append((maliyet, ad))
+
+        if genis_adaylar:
+            en_az = min(
+                maliyet
+                for maliyet, _ in genis_adaylar
+            )
+
+            yield "yazim_onerisi", [
+                ad
+                for maliyet, ad in genis_adaylar
+                if maliyet == en_az
+            ]
+
     def ara(self, sorgu, limit=8):
         q = yer_metni(sorgu)
 
@@ -266,9 +359,15 @@ class YerIndeksi:
                 }
                 for yer_id, ad in bulunan.items()
             ]
-            yerler.sort(key=lambda d: (len(d["ad"]), d["ad"], d["yer_id"]))
 
-            
+            yerler.sort(
+                key=lambda d: (
+                    len(d["ad"]),
+                    d["ad"],
+                    d["yer_id"],
+                )
+            )
+
             kelimeler = set(q.split())
             ayirt_edici = kelimeler - GENEL_SOZCUKLER
 
@@ -279,7 +378,9 @@ class YerIndeksi:
                 and bool(ayirt_edici)
                 and (
                     set(
-                        yer_metni(yerler[0]["eslesen_ad"]).split()
+                        yer_metni(
+                            yerler[0]["eslesen_ad"]
+                        ).split()
                     ) - kelimeler
                 ) <= {"ogrenci"}
             )
@@ -293,7 +394,11 @@ class YerIndeksi:
             )
 
             return {
-                "durum": "kesin" if kesin else "secim_gerekli",
+                "durum": (
+                    "kesin"
+                    if kesin
+                    else "secim_gerekli"
+                ),
                 "eslesme_turu": asama,
                 "toplam_aday": len(yerler),
                 "yerler": yerler[:limit],
@@ -320,13 +425,18 @@ def indeksi_yukle(sure_saniye=300):
     global _indeks, _yuklenme
 
     with _kilit:
-        if _indeks is not None and time.monotonic() - _yuklenme < sure_saniye:
+        if (
+            _indeks is not None
+            and time.monotonic() - _yuklenme < sure_saniye
+        ):
             return _indeks
 
         from db import baglanti_ac
 
         with baglanti_ac() as baglanti:
-            satirlar = baglanti.execute(_YUKLE_SQL).fetchall()
+            satirlar = baglanti.execute(
+                _YUKLE_SQL
+            ).fetchall()
 
         _indeks = YerIndeksi(satirlar)
         _yuklenme = time.monotonic()
@@ -335,12 +445,14 @@ def indeksi_yukle(sure_saniye=300):
 
 
 def yer_ara(sorgu, limit=8):
-    """Servis hatasında {'durum': 'servis_hatasi'} döner; çağıran geocoding'e düşebilir."""
     try:
         return indeksi_yukle().ara(sorgu, limit)
     except Exception:
         _log.exception("Yer kataloğu okunamadı.")
-        return {"durum": "servis_hatasi", "yerler": []}
+        return {
+            "durum": "servis_hatasi",
+            "yerler": [],
+        }
 
 
 def yer_getir(yer_id):
@@ -350,7 +462,14 @@ def yer_getir(yer_id):
     with baglanti_ac() as baglanti:
         satir = baglanti.execute(
             """
-            SELECT yer_id, ad, tur, enlem, boylam, alan_geojson, kaynak
+            SELECT
+                yer_id,
+                ad,
+                tur,
+                enlem,
+                boylam,
+                alan_geojson,
+                kaynak
             FROM yerler
             WHERE yer_id = %s
             """,
@@ -360,7 +479,15 @@ def yer_getir(yer_id):
     if satir is None:
         return None
 
-    yer_id, ad, tur, enlem, boylam, alan, kaynak = satir
+    (
+        yer_id,
+        ad,
+        tur,
+        enlem,
+        boylam,
+        alan,
+        kaynak,
+    ) = satir
 
     return {
         "yer_id": yer_id,

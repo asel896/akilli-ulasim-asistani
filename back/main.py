@@ -246,7 +246,7 @@ def konum_turunu_belirle(yer, tercih="otomatik"):
     return "otomatik"
 
 
-def konumu_coz(yer, tercih="otomatik", yer_id=None):
+def _konumu_coz_onceki(yer, tercih="otomatik", yer_id=None):
     tur = konum_turunu_belirle(yer, tercih)
 
     sonuc = {
@@ -1196,4 +1196,16 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             "hedef_aday_sayisi": len(son),
             "adaylar_kisitlandi": False,
         }
+    )
+
+
+
+def konumu_coz(yer, tercih="otomatik", yer_id=None):
+    from konum_cozumu import konumu_coz_genel
+
+    return konumu_coz_genel(
+        yer,
+        tercih,
+        yer_id,
+        _konumu_coz_onceki,
     )

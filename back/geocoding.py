@@ -1,111 +1,210 @@
-"""Malatya adresleri için sınırlı, önbellekli Nominatim araması."""
+"""Kullanıcı aramasıyla tetiklenen, önbellekli Malatya yer araması."""
 from __future__ import annotations
 
-import math
-import re
-import time
+from copy import deepcopy
 from functools import lru_cache
+import math
+import os
+import re
 from threading import Lock
-from typing import Any
-from arama_normalizasyonu import sayi_yazimini_birlestir
+import time
 
 import requests
 
-NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-USER_AGENT = "AkilliUlasimAsistani/1.1 (student project)"
+from arama_normalizasyonu import sayi_yazimini_birlestir
+from durak_eslestirme import benzerlik_maliyeti
+
+
+NOMINATIM_URL = os.environ.get(
+    "NOMINATIM_URL",
+    "https://nominatim.openstreetmap.org/search",
+)
+
+USER_AGENT = "AkilliUlasimAsistani/1.2 (student project)"
 
 _request_lock = Lock()
 _last_request_at = 0.0
 
 
 class GeocodingError(Exception):
-    """Servis veya yanıt hatası; sonuç bulunmamasından ayrıdır."""
+    pass
 
 
 def _temizle(metin):
-    return sayi_yazimini_birlestir(metin)
+    return sayi_yazimini_birlestir(str(metin or ""))
 
 
-def adresi_malatya_ile_tamamla(adres: str) -> str:
+def adresi_malatya_ile_tamamla(adres):
     adres = " ".join(adres.strip().split())
+
     if "malatya" not in _temizle(adres).split():
         adres += ", Malatya, Türkiye"
+
     return adres
 
 
-def _sorgular(adres):
+_ESDEGERLER = {
+    "belediye": "belediyesi",
+    "hastane": "hastanesi",
+    "universite": "universitesi",
+    "univ": "universitesi",
+    "uni": "universitesi",
+    "park": "parki",
+    "bahce": "bahcesi",
+    "cad": "cadde",
+    "cd": "cadde",
+    "caddesi": "cadde",
+    "sok": "sokak",
+    "sk": "sokak",
+    "sokagi": "sokak",
+}
 
+_ACIKLAMALAR = {
+    "yeni", "hizmet", "binasi", "bina", "ve",
+    "millet", "bahcesi", "kent", "parki",
+    "turbesi", "kulliyesi",
+}
+
+_KURUM_TURLERI = {
+    "belediyesi", "hastanesi", "universitesi",
+    "fakultesi", "yurdu", "otel", "avm",
+    "parki", "bahcesi", "turbesi", "kulliyesi",
+}
+
+
+def _ad_metni(metin):
+    return " ".join(
+        _ESDEGERLER.get(k, k)
+        for k in _temizle(metin).split()
+    )
+
+
+def _cekirdek(metin):
+    kelimeler = _ad_metni(metin).split()
+    kalan = [
+        k for k in kelimeler
+        if k not in _ACIKLAMALAR
+    ]
+
+    if (
+        len(kalan) >= 2
+        and set(kalan) & _KURUM_TURLERI
+        and set(kalan) - _KURUM_TURLERI
+    ):
+        return " ".join(kalan)
+
+    return " ".join(kelimeler)
+
+
+def _sorgular(adres):
     ilk = adresi_malatya_ile_tamamla(adres)
-    yield {"q": ilk}
-    sayili = sayi_yazimini_birlestir(adres)
+    parcalar = [
+        p.strip()
+        for p in adres.split(",")
+        if p.strip()
+    ]
+
+    ilk_ad = parcalar[0]
+    baglam = parcalar[1:]
+    sayili = _temizle(adres)
+
+    sorgular = [{"q": ilk}]
 
     if re.search(r"\d", sayili):
-        sayili_sorgu = adresi_malatya_ile_tamamla(sayili)
+        sorgular.append({
+            "q": adresi_malatya_ile_tamamla(sayili),
+        })
 
-        if sayili_sorgu != ilk:
-            yield {"q": sayili_sorgu}
-    virgulsuz = " ".join(ilk.replace(",", " ").split())
-    if virgulsuz != ilk:
-        yield {"q": virgulsuz}
-    
-    bilesenler = ilk.split(",")
-    sade = re.sub(
-        r"\b(?:Türbesi\s+ve\s+Külliyesi|Turbesi\s+ve\s+Kulliyesi)\b",
-        "", bilesenler[0], flags=re.IGNORECASE,
-    ).strip()
-    if sade != bilesenler[0].strip() and len(_temizle(sade).split()) >= 2:
-        yield {"q": ", ".join([sade] + [p.strip() for p in bilesenler[1:]])}
-   
-    parcalar = [p.strip() for p in adres.split(",") if p.strip()]
-    kalan = [p for p in parcalar if _temizle(p) not in ("malatya", "turkiye", "turkey")]
-    if len(parcalar) > 1 and kalan:
-        alan = "street" if re.search(r"\b(cadde|caddesi|cad|sokak|sokagi|sk)\b",
-                                     _temizle(kalan[0])) else "amenity"
-        sorgu = {alan: kalan[0], "state": "Malatya", "country": "Türkiye"}
-        if len(kalan) > 1:
-            sorgu["county"] = kalan[-1]
-        yield sorgu
+    alan = (
+        "street"
+        if re.search(
+            r"\b(cadde|caddesi|cad|cd|sokak|sokagi|sok|sk)\b",
+            _temizle(ilk_ad),
+        )
+        else "amenity"
+    )
 
+    sorgular.append({
+        alan: ilk_ad,
+        "state": "Malatya",
+        "country": "Türkiye",
+    })
 
-    if len(parcalar) == 1 and kalan:
-        yield {
-            "amenity": kalan[0],
+    kok = _cekirdek(ilk_ad)
+
+    if kok != _ad_metni(ilk_ad):
+        sorgular.append({
+            "q": adresi_malatya_ile_tamamla(
+                ", ".join([kok] + baglam)
+            ),
+        })
+
+        sorgular.append({
+            "amenity": kok,
             "state": "Malatya",
             "country": "Türkiye",
-        }
-        yield {
-            "q": f"{kalan[0]}, Malatya, Türkiye",
-            "layer": "poi",
-        }
+        })
+
+    sorgular.append({
+        "q": ilk,
+        "layer": "poi,address",
+    })
+
+    gorulen = set()
+
+    for sorgu in sorgular:
+        anahtar = tuple(sorted(sorgu.items()))
+
+        if anahtar not in gorulen:
+            gorulen.add(anahtar)
+            yield sorgu
+
 
 def _http_ara(parametreler):
     global _last_request_at
+
     with _request_lock:
-        bekle = 1.1 - (time.monotonic() - _last_request_at)
+        bekle = 1.1 - (
+            time.monotonic() - _last_request_at
+        )
+
         if bekle > 0:
             time.sleep(bekle)
+
         try:
             cevap = requests.get(
                 NOMINATIM_URL,
                 params={
                     **parametreler,
                     "format": "jsonv2",
-                    "limit": 5,
+                    "limit": 8,
                     "countrycodes": "tr",
                     "addressdetails": 1,
                     "namedetails": 1,
                     "polygon_geojson": 1,
                     "accept-language": "tr",
                 },
-                headers={"User-Agent": USER_AGENT}, timeout=15,
+                headers={"User-Agent": USER_AGENT},
+                timeout=(3, 5),
             )
+
             cevap.raise_for_status()
             veri = cevap.json()
+
             if not isinstance(veri, list):
                 raise ValueError("Liste bekleniyordu.")
+
             return veri
-        except (requests.RequestException, ValueError) as hata:
-            raise GeocodingError("Adres arama servisine ulaşılamadı veya geçersiz yanıt alındı.") from hata
+
+        except (
+            requests.RequestException,
+            ValueError,
+        ) as hata:
+            raise GeocodingError(
+                "Harita arama servisine ulaşılamadı "
+                "veya geçersiz yanıt alındı."
+            ) from hata
+
         finally:
             _last_request_at = time.monotonic()
 
@@ -123,8 +222,8 @@ def _uygun_sonuc(sonuc):
         return None
 
     if not any(
-        _temizle(str(adres.get(k, "")))
-        in ("malatya", "malatya ili")
+        _temizle(adres.get(k, ""))
+        in {"malatya", "malatya ili"}
         for k in ("state", "province")
     ):
         return None
@@ -137,28 +236,35 @@ def _uygun_sonuc(sonuc):
     if (
         kategori == "boundary"
         or sonuc.get("addresstype") in {
-            "country",
-            "state",
-            "region",
-            "county",
-            "city",
-            "town",
-            "village",
-            "municipality",
-            "suburb",
-            "quarter",
-            "neighbourhood",
+            "country", "state", "region", "county",
+            "city", "town", "village", "municipality",
+            "suburb", "quarter", "neighbourhood",
         }
+    ):
+        return None
+
+    if (
+        kategori == "public_transport"
+        or (
+            kategori == "highway"
+            and sonuc.get("type") == "bus_stop"
+        )
+        or (
+            kategori == "railway"
+            and sonuc.get("type") == "platform"
+        )
     ):
         return None
 
     try:
         enlem = float(sonuc["lat"])
         boylam = float(sonuc["lon"])
+        osm_id = int(sonuc["osm_id"])
+
     except (
         KeyError,
-        ValueError,
         TypeError,
+        ValueError,
         OverflowError,
     ):
         return None
@@ -168,38 +274,48 @@ def _uygun_sonuc(sonuc):
         and math.isfinite(boylam)
         and -90 <= enlem <= 90
         and -180 <= boylam <= 180
+        and (enlem != 0 or boylam != 0)
+        and osm_id > 0
+        and sonuc.get("osm_type")
+        in {"node", "way", "relation"}
     ):
         return None
+
+    geojson = sonuc.get("geojson")
+
+    if (
+        not isinstance(geojson, dict)
+        or geojson.get("type")
+        not in {"Polygon", "MultiPolygon"}
+    ):
+        geojson = None
 
     return {
         "enlem": enlem,
         "boylam": boylam,
-        "bulunan_adres": sonuc.get("display_name", ""),
+        "ad": str(
+            sonuc.get("name")
+            or str(
+                sonuc.get("display_name", "")
+            ).split(",")[0]
+        ),
+        "bulunan_adres": str(
+            sonuc.get("display_name", "")
+        ),
         "kaynak": "OpenStreetMap Nominatim",
         "atif": "© OpenStreetMap contributors",
-        "alan_geojson": sonuc.get("geojson"),
-        "osm_turu": sonuc.get("osm_type"),
-        "osm_kimligi": sonuc.get("osm_id"),
+        "alan_geojson": geojson,
+        "osm_turu": sonuc["osm_type"],
+        "osm_kimligi": osm_id,
     }
 
 
-def _ad_eslesiyor(adres, aday):
-    aranan = _temizle(adres.split(",")[0])
-
-    kategori = aday.get("category") or aday.get("class")
-
-    if (
-        re.search(r"\bparki?\b", aranan)
-        and kategori == "highway"
-    ):
-        return False
-
-    if not aranan:
-        return False
-
+def _aday_adlari(aday):
     adlar = [
         aday.get("name"),
-        str(aday.get("display_name", "")).split(",")[0],
+        str(
+            aday.get("display_name", "")
+        ).split(",")[0],
     ]
 
     detay = aday.get("namedetails")
@@ -210,69 +326,212 @@ def _ad_eslesiyor(adres, aday):
             for anahtar, deger in detay.items()
             if (
                 anahtar in {
-                    "name",
-                    "official_name",
-                    "short_name",
-                    "alt_name",
+                    "name", "official_name",
+                    "short_name", "alt_name",
                     "loc_name",
                 }
                 or anahtar.startswith("name:")
             )
         )
 
-    for deger in adlar:
-        if not isinstance(deger, str):
+    return [
+        ad.strip()
+        for deger in adlar
+        if isinstance(deger, str)
+        for ad in deger.split(";")
+        if ad.strip()
+    ]
+
+
+def _sirali_altkume(aranan, aday):
+    kelimeler = iter(aday)
+
+    return all(
+        any(x == y for y in kelimeler)
+        for x in aranan
+    )
+
+
+def _ad_uyumu(adres, aday):
+    aranan = _ad_metni(adres.split(",")[0])
+
+    if not aranan:
+        return None
+
+    kategori = (
+        aday.get("category")
+        or aday.get("class")
+    )
+
+    if (
+        set(aranan.split()) & _KURUM_TURLERI
+        and kategori == "highway"
+    ):
+        return None
+
+    sayilar = re.findall(r"\d+", aranan)
+
+    for ad in _aday_adlari(aday):
+        temiz = _ad_metni(ad)
+
+        if re.findall(r"\d+", temiz) != sayilar:
             continue
 
-        for ad in deger.split(";"):
-            temiz = _temizle(ad)
+        if (
+            aranan == temiz
+            or aranan.replace(" ", "")
+            == temiz.replace(" ", "")
+        ):
+            return "tam"
 
-            if re.findall(r"\d+", aranan) != re.findall(
-                r"\d+", temiz
-            ):
-                continue
+        if _sirali_altkume(
+            aranan.split(),
+            temiz.split(),
+        ):
+            return "eksik_ad"
 
-            parcalar = temiz.split()
+        kok = _cekirdek(aranan)
 
-            if any(
-                "".join(parcalar[:i])
-                == aranan.replace(" ", "")
-                for i in range(1, len(parcalar) + 1)
-            ):
-                return True
+        if (
+            kok != aranan
+            and _sirali_altkume(
+                kok.split(),
+                temiz.split(),
+            )
+            and not (
+                "yeni" in aranan.split()
+                and "eski" in temiz.split()
+            )
+        ):
+            return "aciklama_farki"
 
-            kelimeler = iter(parcalar)
-
-            if all(
-                any(x == y for y in kelimeler)
-                for x in aranan.split()
-            ):
-                return True
-
-    return False
-
-
-@lru_cache(maxsize=256)
-def _geocode_cached(adres: str) -> dict[str, Any] | None:
-    for sorgu in _sorgular(adres):
-        for aday in _http_ara(sorgu):
-            uygun = _uygun_sonuc(aday)
-
-            if uygun is None:
-                continue
-
-            if not _ad_eslesiyor(adres, aday):
-                continue
-
-            return {
-                **uygun,
-                "arama_sorgusu": dict(sorgu),
-            }
+        if benzerlik_maliyeti(
+            aranan,
+            temiz,
+        ) is not None:
+            return "benzer"
 
     return None
 
 
-def adresi_koordinata_cevir(adres: str) -> dict[str, Any] | None:
-    if not isinstance(adres, str) or not adres.strip():
+def _ad_eslesiyor(adres, aday):
+    return _ad_uyumu(adres, aday) is not None
+
+
+def _baglam_eslesiyor(adres, aday):
+    bilesenler = [
+        p.strip()
+        for p in adres.split(",")[1:]
+        if p.strip()
+    ]
+
+    tam_adres = (
+        " "
+        + _ad_metni(
+            aday.get("display_name", "")
+        )
+        + " "
+    )
+
+    for bilesen in bilesenler:
+        q = _ad_metni(bilesen)
+
+        if q in {
+            "turkiye",
+            "turkey",
+            "malatya",
+        }:
+            continue
+
+        if " " + q + " " not in tam_adres:
+            return False
+
+    return True
+
+
+@lru_cache(maxsize=256)
+def _adaylar_cached(adres, zaman_dilimi):
+    baslama = time.monotonic()
+
+    for sorgu in _sorgular(adres):
+        if time.monotonic() - baslama >= 12:
+            raise GeocodingError(
+                "Harita araması zamanında "
+                "tamamlanamadı. Yeniden dene."
+            )
+
+        bulunan = {}
+
+        for aday in _http_ara(sorgu):
+            uygun = _uygun_sonuc(aday)
+
+            if (
+                uygun is None
+                or not _baglam_eslesiyor(
+                    adres,
+                    aday,
+                )
+            ):
+                continue
+
+            uyum = _ad_uyumu(adres, aday)
+
+            if uyum is None:
+                continue
+
+            anahtar = (
+                uygun["osm_turu"],
+                uygun["osm_kimligi"],
+            )
+
+            bulunan[anahtar] = {
+                **uygun,
+                "eslesme_turu": uyum,
+                "arama_sorgusu": dict(sorgu),
+            }
+
+        if bulunan:
+            return tuple(bulunan.values())
+
+    return ()
+
+
+def adres_adaylarini_bul(adres):
+    if (
+        not isinstance(adres, str)
+        or not adres.strip()
+    ):
         raise ValueError("Adres boş olamaz.")
-    return _geocode_cached(" ".join(adres.strip().split()))
+
+    adres = " ".join(adres.strip().split())
+
+    return deepcopy(
+        list(
+            _adaylar_cached(
+                adres,
+                int(time.monotonic() // 300),
+            )
+        )
+    )
+
+
+def _geocode_cached(adres):
+    adaylar = adres_adaylarini_bul(adres)
+
+    if (
+        len(adaylar) == 1
+        and adaylar[0]["eslesme_turu"]
+        in {"tam", "eksik_ad"}
+    ):
+        return adaylar[0]
+
+    return None
+
+
+_geocode_cached.cache_clear = (
+    _adaylar_cached.cache_clear
+)
+
+
+def adresi_koordinata_cevir(adres):
+    return _geocode_cached(adres)

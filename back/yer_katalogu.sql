@@ -26,3 +26,15 @@ CREATE TABLE IF NOT EXISTS yer_adlari (
 );
 
 CREATE INDEX IF NOT EXISTS idx_yerler_tur ON yerler(tur);
+
+
+CREATE TABLE IF NOT EXISTS yer_harita_kayitlari (
+    yer_id BIGINT PRIMARY KEY
+        REFERENCES yerler(yer_id) ON DELETE CASCADE,
+    osm_turu TEXT NOT NULL
+        CHECK (osm_turu IN ('node', 'way', 'relation')),
+    osm_kimligi BIGINT NOT NULL CHECK (osm_kimligi > 0),
+    bulunan_adres TEXT NOT NULL,
+    alindi TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (osm_turu, osm_kimligi)
+);

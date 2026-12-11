@@ -50,7 +50,6 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _baslangic = TextEditingController();
   final _hedef = TextEditingController();
 
-
   bool _yukleniyor = false;
   bool _konumAliniyor = false;
   Map<String, double>? _cihazKonumu;
@@ -192,7 +191,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
     final yerAdaylari = _yerAdaylari(konum);
 
-    if (yerAdaylari.isNotEmpty) {
+    if (yerAdaylari.isNotEmpty && secimDuraklari.isEmpty) {
       final tekAday = yerAdaylari.length == 1;
 
       return showDialog<String>(
@@ -216,10 +215,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       ? yerAdaylari.first['ad'].toString()
                       : 'Gitmek istediğin yeri seç.',
                 ),
+                if (tekAday &&
+                    (yerAdaylari.first['adres']?.toString() ?? '')
+                        .isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(yerAdaylari.first['adres'].toString()),
+                ],
                 const SizedBox(height: 12),
                 const Text(
-                  'Onayından sonra yerin harita konumu '
-                  'aranacak ve rota hesaplanacak.',
+                  'Onayından sonra seçilen yer için '
+                  'rota hesaplanacak.',
                 ),
                 if (!tekAday) ...[
                   const SizedBox(height: 16),
@@ -231,7 +236,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           dialogContext,
                           'yer|${yer['yer_id']}',
                         ),
-                        child: Text(yer['ad'].toString()),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(yer['ad'].toString()),
+                            if ((yer['adres']?.toString() ?? '').isNotEmpty)
+                              Text(yer['adres'].toString()),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -270,7 +282,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
               const SizedBox(height: 12),
               Text(
                 yerAdaylari.isNotEmpty
-                    ? 'Birden fazla yer eşleşti. Gitmek istediğin yeri seç.'
+                    ? 'Yer ve durak seçeneklerinden gitmek istediğini seç.'
                     : adresVar
                     ? 'Bulunan duraklardan birini veya '
                           'yerin adresini seçebilirsin.'
@@ -289,7 +301,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       onPressed: () {
                         Navigator.pop(dialogContext, 'yer|${yer['yer_id']}');
                       },
-                      child: Text(yer['ad'].toString()),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(yer['ad'].toString()),
+                          if ((yer['adres']?.toString() ?? '').isNotEmpty)
+                            Text(yer['adres'].toString()),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -534,7 +553,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Future<void> _rotaAra() async {
-        if (_yukleniyor || _konumAliniyor) {
+    if (_yukleniyor || _konumAliniyor) {
       return;
     }
 
@@ -547,11 +566,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     }
 
     if (baslangicBos || hedefBos) {
-      _hataGoster(
-        baslangicBos
-            ? 'Başlangıç yerini yaz.'
-            : 'Hedef yerini yaz.',
-      );
+      _hataGoster(baslangicBos ? 'Başlangıç yerini yaz.' : 'Hedef yerini yaz.');
       return;
     }
 
@@ -912,7 +927,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 
-    Widget _rotaKarti(Map<String, dynamic> secenek) {
+  Widget _rotaKarti(Map<String, dynamic> secenek) {
     final aktarmali = _sonuc?['sonuc_turu'] == 'tek_aktarma';
     final birinci = _nesne(secenek['birinci_hat']);
     final ikinci = _nesne(secenek['ikinci_hat']);
@@ -952,16 +967,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              baslik,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(baslik, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            Text(
-              aktarmali
-                  ? 'Tek aktarmalı yolculuk'
-                  : 'Aktarmasız yolculuk',
-            ),
+            Text(aktarmali ? 'Tek aktarmalı yolculuk' : 'Aktarmasız yolculuk'),
             const SizedBox(height: 8),
             const Text(
               'Bu seçenek aşağıdaki biniş ve iniş duraklarını kullanır. '
@@ -970,10 +978,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             ),
             const SizedBox(height: 16),
             Text('1. Biniş durağına git: ${durakEtiketi(binis)}'),
-            _erisimMesafesi(
-              binis,
-              'Başlangıcın harita noktasından bu durağa',
-            ),
+            _erisimMesafesi(binis, 'Başlangıcın harita noktasından bu durağa'),
             const SizedBox(height: 12),
             Text(
               aktarmali
@@ -1010,13 +1015,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
               '${durakEtiketi(inis)}',
             ),
             const SizedBox(height: 12),
-            Text(
-              '${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.',
-            ),
-            _erisimMesafesi(
-              inis,
-              'Bu duraktan hedefin harita noktasına',
-            ),
+            Text('${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.'),
+            _erisimMesafesi(inis, 'Bu duraktan hedefin harita noktasına'),
             const SizedBox(height: 12),
             const Text(
               'Gösterilen mesafeler yürüyüş rotası değildir. '
@@ -1075,15 +1075,19 @@ class _RotaEkraniState extends State<RotaEkrani> {
   Widget build(BuildContext context) {
     final liste = _liste(_sonuc?['secenekler']);
 
-    final anaSecenekler = liste.where(
-      (s) =>
-          _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] != true,
-    ).toList();
+    final anaSecenekler = liste
+        .where(
+          (s) =>
+              _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] != true,
+        )
+        .toList();
 
-    final digerBinisler = liste.where(
-      (s) =>
-          _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] == true,
-    ).toList();
+    final digerBinisler = liste
+        .where(
+          (s) =>
+              _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] == true,
+        )
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Akıllı Ulaşım Asistanı')),
@@ -1183,7 +1187,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   _anlasilanKonum('hedef', 'Anlaşılan hedef'),
                 ],
                 const SizedBox(height: 12),
-                
+
                 ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
                 if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
                   const Padding(
@@ -1202,9 +1206,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
                     ),
                     children: [
-                      ...digerBinisler.map(
-                        (s) => _rotaKarti(_nesne(s)),
-                      ),
+                      ...digerBinisler.map((s) => _rotaKarti(_nesne(s))),
                     ],
                   ),
 
