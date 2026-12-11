@@ -439,7 +439,7 @@ Son geliştirme sürecinde kaydedilen kontroller:
 | Flutter statik analiz | `No issues found` |
 | Flutter test paketi | Son paylaşılan çalıştırmada 37 test geçti |
 | Backend kontrolleri | Önceki çalıştırmalarda ilgili testler başarıyla tamamlandı |
-| Genel yer araması regresyonları | 10 yeni otomatik test depoya eklendi; çalıştırma sonucu ayrıca kaydedilecek |
+| Genel yer araması regresyonları | 10 test geçti; dış servis ve veritabanı işlemleri taklit edilerek kontrol edildi |
 | Gerçek Android cihaz | Konum alma, mesafe gösterimi, takip başlatma/durdurma, ekran deneme uyarısı ve fiziksel titreşim denendi |
 | Otomatik yaklaşma | Kontrollü konum akışında tek uyarı ve dinlemenin kapanması doğrulandı |
 | Gerçek yolculukta otomatik yaklaşma | Henüz saha testiyle doğrulanmadı |
