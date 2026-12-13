@@ -456,12 +456,21 @@ def _konumu_coz_onceki(yer, tercih="otomatik", yer_id=None):
         sonuc["birden_fazla_eslesme"] = len(duraklar) > 1
 
         if len(duraklar) > 1:
-            sonuc["cozum_turu"] = "adres_netlestirme_gerekli"
+            sonuc["konum_turu"] = "durak"
+            sonuc["cozum_turu"] = "yer_secimi_gerekli"
             sonuc["netlestirme_gerekli"] = True
+            sonuc["eslesme_sayisi"] = len(duraklar)
+            sonuc["birden_fazla_eslesme"] = True
+            sonuc["adres_koordinati"] = None
+
+            # Seçilmemiş adayları kesin eşleşme olarak kullanma.
+            sonuc["durak_eslesmeleri"] = []
+            sonuc["yer_adaylari"] = []
+            sonuc["durak_onerileri"] = duraklar
+
             return sonuc, (
-                "Bu adla birden fazla durak bulundu. "
-                "Durak kodu veya durağın tam adını "
-                "yazarak netleştir."
+                "Birden fazla durak bulundu. "
+                "Gitmek istediğin durağı listeden seç."
             )
 
         if duraklar:
