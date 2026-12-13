@@ -93,6 +93,8 @@ Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıd
 - Bir etap için yaklaşma uyarısı bir kez üretilir. Aktarmada önce aktarma için iniş, kullanıcı ikinci etabı başlatınca son iniş durağı izlenir.
 - Desteklenen Android cihazda süreli titreşim kullanıldı; Samsung SM A556E üzerinde deneme uyarısında titreşim doğrulandı.
 - Ekrandan çıkınca, uygulama arka plana geçince veya güvenilir ölçüm 30 saniye boyunca gelmezse takip durdurulur. Arka plan/ekran kilitli takip servisi yoktur.
+- Eski veya doğruluğu düşük ölçümlerin yaklaşma uyarısı üretmediği ve ardından gelen iki güvenilir yakın ölçümle uyarının çalıştığı otomatik testlerle doğrulandı.
+- Farklı aktarma ve son iniş durakları kullanılarak her etabın yalnız kendi hedefinde uyarı verdiği ve ikinci etabın kullanıcı tarafından başlatıldığı kontrollü konum akışıyla doğrulandı.
 - Mavi 400 m çember ilk rota aramasının durak arama çevresidir; konum doğruluğu veya canlı takip alanı değildir.
 
 ## Veri Kontrol Sonuçları
@@ -505,8 +507,9 @@ Son geliştirme sürecinde kaydedilen kontroller:
 
 | Kontrol | Sonuç / kapsam |
 |---|---|
-| Flutter statik analiz | `No issues found` |
-| Flutter test paketi | Son paylaşılan çalıştırmada 37 test geçti |
+| Flutter statik analiz | Son bildirilen analizde `No issues found` |
+| Flutter test paketi | Son paylaşılan çalıştırmada 40 test geçti |
+| Yolculuk takibi testleri | 9 test geçti; 40 Flutter testinin içinde yer alır |
 | Seçili backend test grubu | 48 test geçti |
 | Genel yer araması regresyonları | 10 test geçti; 48 testlik grubun içinde yer alır |
 | Çoklu durak adayı regresyonları | 2 test geçti; 48 testlik grubun içinde yer alır |
@@ -515,13 +518,26 @@ Son geliştirme sürecinde kaydedilen kontroller:
 | Mobil durak seçimi | Başlangıç ve hedef adaylarının sunulması ve seçilen kodların korunması doğrulandı |
 | USB olmadan bağlantı | Mobil internet üzerinden rota ve harita erişimi doğrulandı |
 | Otomatik yaklaşma | Kontrollü konum akışında tek uyarı ve dinlemenin kapanması doğrulandı |
+| Etap hedeflerinin ayrılması | Farklı aktarma ve son iniş duraklarıyla kontrollü akışta doğrulandı |
 | Gerçek yolculukta otomatik yaklaşma | Henüz saha testiyle doğrulanmadı |
 
 Genel yer araması regresyonları; bina ve durak adaylarının ayrı sunulmasını, açık durak aramasında gereksiz harita sorgusu yapılmamasını, seçilen yer kimliğinin korunmasını, elle girilmiş koordinatların doğrulama akışını atlamamasını, servis hatalarının ayrılmasını, yazım önerilerinin kullanıcı onayı gerektirmesini ve eksik kaynak adlarının mevcut durak adlarını bozmamasını kapsar.
 
 Çoklu durak adayı regresyonları; bulunan adayların kodları ve koordinatlarıyla seçim yanıtında korunmasını, numaralı aynı adlı adayların kaybolmamasını ve seçim öncesinde kesin durak olarak kullanılmamasını kapsar. Bu testlerde eşleştiricinin bulduğu adaylar kontrollü test verisi olarak sağlanır.
 
-Yolculuk takibi testleri; kullanıcı başlatmadan ölçüm dinlenmemesini, yaklaşma uyarısının bir kez üretilmesini, ekran kapanınca veya uygulama arka plana geçince takibin durmasını, ikinci etabın kendiliğinden başlamamasını ve güvenilir ölçüm kesintisini kapsar. Fiziksel titreşim ayrıca telefonda denendi.
+Yolculuk takibi dosyasındaki 9 test şu davranışları kapsar:
+
+- Kullanıcı başlatmadan konum akışının dinlenmemesi
+- Tek yakın ölçümün uyarı için yeterli olmaması, ikinci uygun ölçümle uyarı verilmesi ve akışın kapanması
+- Ekran kapanınca dinlemenin iptal edilmesi
+- Uygulama arka plana geçince takibin durması
+- Aktarma sonrasında ikinci etabın kendiliğinden başlamaması
+- 30 saniye güvenilir ölçüm alınamazsa takibin durması
+- Eski ölçümlerin uyarı üretmemesi ve ardından güvenilir ölçümlerle takibin devam etmesi
+- Doğruluğu düşük ölçümlerin uyarı üretmemesi ve ardından güvenilir ölçümlerle takibin devam etmesi
+- Farklı aktarma ve son iniş duraklarıyla her etabın yalnız kendi hedefinde uyarı vermesi
+
+Bu testlerde konum akışı, saat ve titreşim çağrısı kontrollü olarak sağlanır. Fiziksel titreşim ayrıca Android telefonda denendi. Kontrollü akışın başarılı olması, gerçek yolculuktaki uyarı zamanının sahada doğrulandığı anlamına gelmez.
 
 Test sayıları farklı çalıştırmalara ve örtüşen kapsamlara aittir; birbirine eklenerek toplam test sayısı oluşturulmaz. Aşağıdaki eski adres ve performans ölçümleri önceki sürümlerin tarihsel sonuçlarıdır; son sürümün yeniden ölçümü değildir.
 
@@ -694,6 +710,8 @@ flutter test
 Pop-Location
 ```
 
+Son paylaşılan tam Flutter test çalıştırmasında 40 test geçti.
+
 Yalnız yolculuk takibi testlerini ayrıntılı çalıştırmak için:
 
 ```powershell
@@ -701,6 +719,8 @@ Push-Location mobil
 flutter test test/yolculuk_takibi_test.dart --reporter expanded
 Pop-Location
 ```
+
+Yolculuk takibi dosyasında 9 test bulunur. Bunlar toplam 40 Flutter testinin içindedir.
 
 ### 20 sorguluk geliştirme değerlendirmesi
 
@@ -895,6 +915,7 @@ Veritabanındaki veri düzeltmeleri GitHub'a kod gönderilmesiyle başka kurulum
 - Cihazın bildirdiği doğruluk ve kuş uçuşu yakınlığı, doğru durakta veya yolun doğru tarafında olduğunuzu garanti etmez.
 - Haritada güzergâh bölümü kesme yaklaşık durak–çizgi eşleştirmesine dayanır; kaynak geometrisindeki boşluklar ve belirsizlikler korunur.
 - Gerçek yolculukta otomatik yaklaşma uyarısı henüz saha testinden geçmemiştir.
+- Kontrollü konum akışı testleri gerçek cihazın hareket hâlindeki GPS davranışını ve uyarı zamanlamasını bütünüyle temsil etmez.
 - Sefer saatleri hattın başlangıç durağındaki kalkış saatleridir; ara duraktan geçiş saati değildir.
 - Aktarmalarda araçların saat açısından birbirine yetişmesi hesaplanmaz.
 - Dönüş listesi olmayan hatlar için gidiş sırası ters çevrilerek dönüş üretilmez.
