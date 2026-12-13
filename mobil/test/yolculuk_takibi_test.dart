@@ -264,7 +264,7 @@ void main() {
         await tester.tap(find.text('Araca bindim, takibi başlat'));
         await tester.pumpAndSettle();
 
-        // Hedefe yakın olmasına rağmen geçersiz iki ölçüm gönder.
+        // Hedefe yakın olsa da geçersiz ölçümler uyarı üretmemeli.
         for (var i = 0; i < 2; i++) {
           akis.add(
             konum(
@@ -279,13 +279,13 @@ void main() {
           simdi = simdi.add(const Duration(seconds: 3));
         }
 
-        // İlk güvenilir ölçüm tek başına uyarı üretmemeli.
+        // İlk güvenilir yakın ölçüm tek başına yeterli değil.
         akis.add(konum(simdi));
         await tester.pump();
 
         expect(titresimler, 0);
 
-        // Üç saniye sonraki ikinci güvenilir ölçüm uyarı üretmeli.
+        // İkinci güvenilir yakın ölçümle uyarı verilmeli.
         simdi = simdi.add(const Duration(seconds: 3));
         akis.add(konum(simdi));
         await tester.pumpAndSettle();
@@ -297,4 +297,118 @@ void main() {
       },
     );
   }
+
+  testWidgets('Her etap yalnız kendi iniş durağına yaklaşınca uyarır', (
+    tester,
+  ) async {
+    var simdi = zaman;
+    var titresimler = 0;
+    var akisCagrilari = 0;
+
+    const aktarmaDuragi = {
+      'durak_adi': 'Test Aktarma',
+      'enlem': 38.34,
+      'boylam': 38.29,
+    };
+
+    const sonDurak = {
+      'durak_adi': 'Test Son İniş',
+      'enlem': 38.36,
+      'boylam': 38.31,
+    };
+
+    final ilkAkis = StreamController<Position>();
+    final ikinciAkis = StreamController<Position>();
+
+    addTearDown(ilkAkis.close);
+    addTearDown(ikinciAkis.close);
+
+    Position durakta(Map<String, Object> durak) => Position(
+      latitude: (durak['enlem'] as num).toDouble(),
+      longitude: (durak['boylam'] as num).toDouble(),
+      timestamp: simdi,
+      accuracy: 10,
+      hasAccuracy: true,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+
+    Future<void> ikiOlcumGonder(
+      StreamController<Position> akis,
+      Map<String, Object> durak,
+    ) async {
+      akis.add(durakta(durak));
+      await tester.pump();
+
+      simdi = simdi.add(const Duration(seconds: 3));
+      akis.add(durakta(durak));
+      await tester.pumpAndSettle();
+
+      simdi = simdi.add(const Duration(seconds: 3));
+    }
+
+    await tester.pumpWidget(
+      ekran(
+        YolculukTakibi(
+          secenek: const {
+            'birinci_hat': {'hat_kodu': 'A'},
+            'ikinci_hat': {'hat_kodu': 'B'},
+            'aktarma': {'inilecek_durak': aktarmaDuragi},
+            'inis_duragi': sonDurak,
+          },
+          konumAkisi: () {
+            akisCagrilari++;
+            return akisCagrilari == 1 ? ilkAkis.stream : ikinciAkis.stream;
+          },
+          saat: () => simdi,
+          titresim: () async {
+            titresimler++;
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('İlk araca bindim, takibi başlat'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('İzlenen durak: Test Aktarma'), findsOneWidget);
+
+    // İlk etapta son iniş durağında olmak uyarı üretmemeli.
+    await ikiOlcumGonder(ilkAkis, sonDurak);
+    expect(titresimler, 0);
+
+    // Aktarma durağına yaklaşınca ilk uyarı verilmeli.
+    await ikiOlcumGonder(ilkAkis, aktarmaDuragi);
+    expect(titresimler, 1);
+    expect(akisCagrilari, 1);
+    expect(ilkAkis.hasListener, isFalse);
+    expect(find.text('Konum takibi kapalı'), findsOneWidget);
+
+    // İkinci etap kullanıcı başlatmadan açılmamalı.
+    final ikinciDugme = find.text('İkinci araca bindim, takibi başlat');
+    expect(ikinciDugme, findsOneWidget);
+
+    await tester.ensureVisible(ikinciDugme);
+    await tester.tap(ikinciDugme);
+    await tester.pumpAndSettle();
+
+    expect(akisCagrilari, 2);
+    expect(find.text('İzlenen durak: Test Son İniş'), findsOneWidget);
+
+    // İkinci etapta eski aktarma durağı uyarı üretmemeli.
+    await ikiOlcumGonder(ikinciAkis, aktarmaDuragi);
+    expect(titresimler, 1);
+
+    // Son iniş durağına yaklaşınca ikinci uyarı verilmeli.
+    await ikiOlcumGonder(ikinciAkis, sonDurak);
+    expect(titresimler, 2);
+    expect(ikinciAkis.hasListener, isFalse);
+    expect(find.text('Konum takibi kapalı'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
