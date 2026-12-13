@@ -10,6 +10,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
+import 'api_ayarlari.dart';
+
 void main() => runApp(const UlasimApp());
 
 class UlasimApp extends StatelessWidget {
@@ -631,7 +633,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         }
         final cevap = await istemci
             .post(
-              Uri.parse('http://127.0.0.1:8000/rota/dogal-dil'),
+              apiUri('/rota/dogal-dil'),
               headers: {'Content-Type': 'application/json; charset=utf-8'},
               body: jsonEncode({
                 'soru':

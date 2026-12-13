@@ -8,6 +8,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'api_ayarlari.dart';
+
 class _TekDunyaMercator extends Epsg3857 {
   const _TekDunyaMercator();
 
@@ -181,16 +183,14 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
 
       try {
         final uri =
-            Uri.parse(
-              'http://127.0.0.1:8000/hatlar/'
-              '${Uri.encodeComponent(kod)}/harita-guzergahi',
-            ).replace(
-              queryParameters: {
-                'yon': yon,
-                'binis_sirasi': '$basSira',
-                'inis_sirasi': '$sonSira',
-              },
-            );
+            apiUri('/hatlar/${Uri.encodeComponent(kod)}/harita-guzergahi')
+                .replace(
+                  queryParameters: {
+                    'yon': yon,
+                    'binis_sirasi': '$basSira',
+                    'inis_sirasi': '$sonSira',
+                  },
+                );
 
         final yanit = await _istemci
             .get(uri)
