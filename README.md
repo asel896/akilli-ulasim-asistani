@@ -4,11 +4,11 @@ Malatya için LLM destekli adres çözümleme ve mobil toplu taşıma yönlendir
 
 Projenin amacı, kullanıcının doğal dille yazdığı yolculuk isteğinden başlangıç ve hedef bilgilerini çıkararak uygun durak ve toplu taşıma hattını bulmasına yardımcı olmaktır.
 
-FastAPI backend'i ile Flutter arayüzü entegre edilmiştir. Doğrudan ve tek aktarmalı rota araması, aday yer/durak seçimi, harita üzerinde yolculuk bölümü gösterimi ve kullanıcı tarafından başlatılan ön plan konum takibi geliştirilmiştir.
+FastAPI backend'i ile Flutter arayüzü entegre edilmiştir. Doğrudan ve tek aktarmalı rota araması, aday yer/durak seçimi, aynı adlı durakları birlikte değerlendirme, harita üzerinde yolculuk bölümü gösterimi ve kullanıcı tarafından başlatılan ön plan konum takibi geliştirilmiştir.
 
 Android telefonda konum alma, mesafe gösterimi, deneme ekran uyarısı ve titreşim doğrulanmıştır. USB bağlantısı olmadan mobil internet üzerinden rota ve harita erişimi de denenmiştir. Otomatik yaklaşma uyarısı kontrollü konum akışıyla test edilmiştir; gerçek yolculukta otomatik yaklaşma uyarısının saha testi henüz yapılmamıştır. Proje geliştirme ve doğrulama aşamasındadır.
 
-Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıda tarihsel sonuçlar olarak korunmuştur.
+Bu belgedeki son durum: **14 Aralık 2026**. Önceki değerlendirmeler aşağıda tarihsel sonuçlar olarak korunmuştur.
 
 ## Tamamlanan Çalışmalar
 
@@ -46,8 +46,11 @@ Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıd
 - Harita kaynağından alınan yerler kaynak kimlikleriyle veritabanında saklandı. Tekrarlanan kayıtlarda aynı kaynak kimliği kullanılarak güncelleme yapıldı.
 - Kullanıcının seçtiği yer veya durak kimliği sonraki rota isteğinde korundu; hedef seçimi sırasında cihazdan alınan başlangıç konumunun kaybolması engellendi.
 - Sonuç bulunamaması ile dış servis veya veritabanı hatası birbirinden ayrıldı.
-- Doğal dil çözümleme istemi, kullanıcının özgün yer yazımını koruyacak şekilde düzenlendi. Yazım düzeltmesinin kullanıcı onayını atlamasına yol açan davranış incelenip düzeltilmesi sağlandı.
+- Doğal dil çözümleme istemi, kullanıcının özgün yer yazımını koruyacak şekilde düzenlendi. Yazım düzeltmesinin kullanıcı onayını atlamasına yol açan davranış incelenip düzeltildi.
 - Birden fazla durak bulunduğunda adayların yanıttan kaybolması giderildi. Adaylar, seçilmiş duraklar yerine `durak_onerileri` alanında kullanıcı seçimine sunuldu.
+- Yer kataloğunda bulunan bir yerin harita konumu doğrulanamadığında, otomatik aramada mevcut durak adaylarının kullanıcıya sunulması sağlandı. Durak koordinatı bina koordinatı olarak kullanılmadı.
+- Aynı adlı farklı duraklar için kullanıcıya “Bu duraklarla rota ara” seçeneği eklendi. Kullanıcı bu seçeneği onayladığında gruptaki durak kodları birlikte değerlendirilir; belirli bir durak seçildiğinde yalnız seçilen kod kullanılır.
+- Durak grubu seçiminin tekrar aramada ve cihazdan alınan başlangıç konumuyla birlikte korunması sağlandı.
 
 ### Backend ve rota algoritması
 
@@ -64,6 +67,9 @@ Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıd
 - Başlangıçla aynı adı taşımayan başka bir duraktan binilen seçenekler ayrıca işaretlendi.
 - Tüm hatların birlikte değerlendirildiği örneklemli ağ kontrolü eklendi.
 - Sonuç bulunamayan örnekler için motorun arama yönteminden bağımsız doğrudan ve tek aktarmalı bağlantı kontrolü hazırlandı.
+- Kullanıcının seçtiği aynı adlı durak gruplarının başlangıç veya hedef adayı olarak birlikte kullanılabilmesi sağlandı.
+- Durak gruplarında kodların varlığı ve ad uyumu kontrol edildi; farklı adlı veya farklı numaralı durakların tek grup olarak kabul edilmesi engellendi.
+- Belirli durak koduyla yapılan seçimler korundu; aynı adlı diğer duraklar bu seçime kendiliğinden eklenmedi.
 
 ### Yer kataloğu, mobil arayüz ve harita
 
@@ -82,6 +88,8 @@ Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıd
 - Mobil API adresi ortak ayara taşındı ve derleme sırasında `API_URL` ile verilebilir hâle getirildi.
 - Geçici HTTPS tüneli kullanılarak USB olmadan mobil internet üzerinden rota ve güzergâh erişimi doğrulandı.
 - Android telefonda başlangıç ve hedef duraklarının seçilmesi, seçilen kodların korunması ve seçim sonrası rota üretilmesi kontrol edildi.
+- Aynı adlı hedef duraklarını birlikte değerlendirme seçeneği telefonda denendi.
+- Son harita denemesinde 17A / gidiş yolculuk bölümü ve takip hedefinde 11028 – Battalgazi Erkek Yurdu gösterildi.
 
 ### Konum ve yolculuk takibi
 
@@ -95,6 +103,7 @@ Bu belgedeki son durum: **13 Aralık 2026**. Önceki değerlendirmeler aşağıd
 - Ekrandan çıkınca, uygulama arka plana geçince veya güvenilir ölçüm 30 saniye boyunca gelmezse takip durdurulur. Arka plan/ekran kilitli takip servisi yoktur.
 - Eski veya doğruluğu düşük ölçümlerin yaklaşma uyarısı üretmediği ve ardından gelen iki güvenilir yakın ölçümle uyarının çalıştığı otomatik testlerle doğrulandı.
 - Farklı aktarma ve son iniş durakları kullanılarak her etabın yalnız kendi hedefinde uyarı verdiği ve ikinci etabın kullanıcı tarafından başlatıldığı kontrollü konum akışıyla doğrulandı.
+- Konum akışı hata verdiğinde veya kapandığında takibin durması ve kullanıcı tarafından yeniden başlatılabilmesi kontrollü akış testleriyle doğrulandı.
 - Mavi 400 m çember ilk rota aramasının durak arama çevresidir; konum doğruluğu veya canlı takip alanı değildir.
 
 ## Veri Kontrol Sonuçları
@@ -240,9 +249,9 @@ Push-Location back
 Pop-Location
 ```
 
-- API: http://127.0.0.1:8000
-- Swagger: http://127.0.0.1:8000/docs
-- OpenAPI: http://127.0.0.1:8000/openapi.json
+- API: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Swagger: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- OpenAPI: [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json)
 
 Bu komut geliştirme sunucusunu başlatır. Uygulamayı kullanırken sunucunun çalıştığı terminal açık kalmalıdır.
 
@@ -400,6 +409,38 @@ Başlangıç ve hedef form alanları birlikte gönderildiğinde bu alanlar doğr
 
 Kullanıcının gerçek koordinatı verilmediğinde, belirtilen durağa erişim mesafesi bilinmediği için ilgili mesafe alanı `null` döner.
 
+### Aynı adlı durak grubuyla rota örneği
+
+Kullanıcı seçim ekranında aynı adlı hedef duraklarını birlikte değerlendirmeyi onayladığında:
+
+`POST /rota/dogal-dil`
+
+```json
+{
+  "soru": "İnönü Üniversitesi durağından Battalgazi Erkek Yurdu duraklarına nasıl giderim?",
+  "baslangic_metni": "İnönü Üniversitesi",
+  "hedef_metni": "Battalgazi Erkek Yurdu",
+  "baslangic_durak_kodu": "10951",
+  "hedef_durak_kodlari": [
+    "10947",
+    "11028"
+  ],
+  "baslangic_turu": "durak",
+  "hedef_turu": "durak",
+  "yaricap_metre": 400,
+  "aday_limiti": 10,
+  "sonuc_limiti": 15
+}
+```
+
+Başlangıç grubu için `baslangic_durak_kodlari`, hedef grubu için `hedef_durak_kodlari` kullanılır. Gruplar 2–50 farklı, beş basamaklı durak kodundan oluşmalıdır. Kodların veritabanında bulunması ve durak adlarının grup kurallarına uygun olması gerekir.
+
+Aynı taraf için grup ile tekil durak kodu veya yer kimliği birlikte verilmez. Başlangıç grubu cihaz başlangıç koordinatıyla birlikte kullanılmaz. Hedef grubu seçilirken cihazdan alınan başlangıç koordinatı korunabilir.
+
+Başarılı grup çözümlemesinde `durak_grubu_secildi: true` bilgisi döner. Kullanılacak durak rota kartında gösterilir.
+
+Kullanıcı tek bir durak seçtiğinde yalnız `baslangic_durak_kodu` veya `hedef_durak_kodu` gönderilir; ilgili grup alanı gönderilmez. Aynı adlı diğer duraklar bu seçime kendiliğinden eklenmez.
+
 ### Harita geometrisi
 
 Örnek istek:
@@ -493,6 +534,10 @@ Başlangıç ve hedef girilir veya “Konumumu kullan” seçilir; “Rota bul�
 
 Belirsizlik varsa aday seçilir. Bina/kurum ile aynı adlı durak ayrı seçenekler olarak gösterilebilir. Yazım önerileri kullanıcı onayı gerektirir.
 
+Aynı adlı birden fazla durak varsa “Bu duraklarla rota ara” seçeneğiyle sunulan grup birlikte değerlendirilebilir. Kullanıcının durak kodlarını bilmesi gerekmez. Kullanılacak biniş ve iniş durakları rota kartında gösterilir. Tek bir durak seçildiğinde yalnız o kod kullanılır; diğer aynı adlı duraklar seçime kendiliğinden eklenmez.
+
+Örneğin Battalgazi Erkek Yurdu için 10947 ve 11028 kodlu durakların birlikte değerlendirilmesi, yalnız bir yön durağıyla arama yapılmasından kaynaklanan gereksiz aktarma sonuçlarını önleyebilir. Bu davranış bütün sorgularda aktarmasız veya en hızlı rota bulunacağını garanti etmez.
+
 Başlangıçla aynı adı taşımayan başka bir duraktan binilen rotalar “Başka duraktan binilen seçenekler” bölümünde gösterilir. Bu seçeneklerde durağa erişim gerekebilir; yürüyüş yolu doğrulanmaz.
 
 “Haritada göster” ekranında “Araca bindim, takibi başlat” ile ilgili iniş durağı izlenir. “Uyarıyı dene” yalnızca deneme uyarısıdır; otomatik yaklaşmanın çalıştığını kanıtlamaz. “Takibi bitir” ölçümleri durdurur.
@@ -503,29 +548,49 @@ Chrome Sensors denemesinde eski zaman damgalı konumlar gözlenmiştir; uygulama
 
 ### Güncel yazılım ve cihaz kontrolleri
 
-Son geliştirme sürecinde kaydedilen kontroller:
+14 Aralık 2026 itibarıyla son paylaşılan çalıştırmalar ve cihaz denemeleri:
 
 | Kontrol | Sonuç / kapsam |
 |---|---|
 | Flutter statik analiz | Son bildirilen analizde `No issues found` |
-| Flutter test paketi | Son paylaşılan çalıştırmada 40 test geçti |
-| Yolculuk takibi testleri | 9 test geçti; 40 Flutter testinin içinde yer alır |
-| Seçili backend test grubu | 48 test geçti |
-| Genel yer araması regresyonları | 10 test geçti; 48 testlik grubun içinde yer alır |
-| Çoklu durak adayı regresyonları | 2 test geçti; 48 testlik grubun içinde yer alır |
+| Flutter test paketi | 45 test geçti |
+| Yolculuk takibi testleri | 11 test geçti; 45 Flutter testinin içinde yer alır |
+| Mobil durak grubu seçimi | 3 test geçti; 45 Flutter testinin içinde yer alır |
+| Seçili backend test grubu | 54 test geçti |
+| Backend durak grubu testleri | 6 test geçti; 54 testlik grubun içinde yer alır |
+| Genel yer araması regresyonları | 10 test geçti; 54 testlik grubun içinde yer alır |
+| Çoklu durak adayı regresyonları | 2 test geçti; 54 testlik grubun içinde yer alır |
 | 20 sorguluk geliştirme değerlendirmesi | Düzeltme sonrası çalıştırmadaki yanıtlar belirlenen davranış beklentilerini karşıladı |
 | Gerçek Android cihaz | Konum alma, mesafe gösterimi, takip başlatma/durdurma, ekran deneme uyarısı ve fiziksel titreşim denendi |
 | Mobil durak seçimi | Başlangıç ve hedef adaylarının sunulması ve seçilen kodların korunması doğrulandı |
+| Aynı adlı hedef durakları | Kullanıcının seçtiği durak grubuyla aktarmasız seçenekler gösterildi |
+| Harita ekranı | 17A / gidiş yolculuk bölümü mavi çizildi; takip hedefinde 11028 – Battalgazi Erkek Yurdu gösterildi |
 | USB olmadan bağlantı | Mobil internet üzerinden rota ve harita erişimi doğrulandı |
 | Otomatik yaklaşma | Kontrollü konum akışında tek uyarı ve dinlemenin kapanması doğrulandı |
 | Etap hedeflerinin ayrılması | Farklı aktarma ve son iniş duraklarıyla kontrollü akışta doğrulandı |
+| Konum akışı hatası veya kapanması | Takibin durması ve kullanıcı tarafından yeniden başlatılabilmesi kontrollü akışta doğrulandı |
 | Gerçek yolculukta otomatik yaklaşma | Henüz saha testiyle doğrulanmadı |
 
 Genel yer araması regresyonları; bina ve durak adaylarının ayrı sunulmasını, açık durak aramasında gereksiz harita sorgusu yapılmamasını, seçilen yer kimliğinin korunmasını, elle girilmiş koordinatların doğrulama akışını atlamamasını, servis hatalarının ayrılmasını, yazım önerilerinin kullanıcı onayı gerektirmesini ve eksik kaynak adlarının mevcut durak adlarını bozmamasını kapsar.
 
 Çoklu durak adayı regresyonları; bulunan adayların kodları ve koordinatlarıyla seçim yanıtında korunmasını, numaralı aynı adlı adayların kaybolmamasını ve seçim öncesinde kesin durak olarak kullanılmamasını kapsar. Bu testlerde eşleştiricinin bulduğu adaylar kontrollü test verisi olarak sağlanır.
 
-Yolculuk takibi dosyasındaki 9 test şu davranışları kapsar:
+Backend durak grubu testleri şu davranışları kapsar:
+
+- Aynı adlı durakların kod ve koordinatlarının korunması
+- Geçersiz grup girdilerinin veritabanı sorgusundan önce reddedilmesi
+- İstenen kodlardan biri bulunamadığında grubun eksiltilerek kullanılmaması
+- Farklı adlı durakların aynı grupta kabul edilmemesi
+- Adlarında farklı numaralar bulunan durakların aynı grupta kabul edilmemesi
+- Veritabanı hatasının servis hatası olarak bildirilmesi
+
+Mobil durak grubu seçim testleri şu davranışları kapsar:
+
+- Hedef grubundaki iki kodun birlikte gönderilmesi ve cihazdan alınan başlangıç konumunun korunması
+- Tekrar rota arandığında grup seçiminin korunması
+- Gruptan sonra belirli bir iniş durağı seçildiğinde grup yerine yalnız seçilen kodun gönderilmesi ve sonraki aramada korunması
+
+Yolculuk takibi dosyasındaki 11 test şu davranışları kapsar:
 
 - Kullanıcı başlatmadan konum akışının dinlenmemesi
 - Tek yakın ölçümün uyarı için yeterli olmaması, ikinci uygun ölçümle uyarı verilmesi ve akışın kapanması
@@ -536,10 +601,14 @@ Yolculuk takibi dosyasındaki 9 test şu davranışları kapsar:
 - Eski ölçümlerin uyarı üretmemesi ve ardından güvenilir ölçümlerle takibin devam etmesi
 - Doğruluğu düşük ölçümlerin uyarı üretmemesi ve ardından güvenilir ölçümlerle takibin devam etmesi
 - Farklı aktarma ve son iniş duraklarıyla her etabın yalnız kendi hedefinde uyarı vermesi
+- Konum akışı hata verdiğinde takibin durması ve yeniden başlatılabilmesi
+- Konum akışı kapandığında takibin durması ve yeniden başlatılabilmesi
 
 Bu testlerde konum akışı, saat ve titreşim çağrısı kontrollü olarak sağlanır. Fiziksel titreşim ayrıca Android telefonda denendi. Kontrollü akışın başarılı olması, gerçek yolculuktaki uyarı zamanının sahada doğrulandığı anlamına gelmez.
 
-Test sayıları farklı çalıştırmalara ve örtüşen kapsamlara aittir; birbirine eklenerek toplam test sayısı oluşturulmaz. Aşağıdaki eski adres ve performans ölçümleri önceki sürümlerin tarihsel sonuçlarıdır; son sürümün yeniden ölçümü değildir.
+Android telefondaki son harita denemesinde 17A / gidiş yolculuk bölümü gösterildi ve takip hedefinin seçilen 11028 kodlu durak olduğu görüldü. Bu gözlem, çizginin gerçek güzergâhla uyumunun veya hareket hâlindeki yaklaşma uyarısının doğrulandığı anlamına gelmez.
+
+Alt grupların test sayıları toplam paketlere dahildir; birbirine eklenmez. Aşağıdaki eski adres ve performans ölçümleri önceki sürümlerin tarihsel sonuçlarıdır; son sürümün yeniden ölçümü değildir.
 
 ### 13 Aralık 2026 adres ve seçim değerlendirmesi
 
@@ -675,11 +744,19 @@ Push-Location back
 Pop-Location
 ```
 
-13 Aralık'ta 48 testin geçtiği seçili backend grubu:
+14 Aralık'ta 54 testin geçtiği seçili backend grubu:
 
 ```powershell
 Push-Location back
-..\.venv\Scripts\python.exe -m unittest test_durak_aday_regresyonu test_genel_yer_regresyonu test_rota_guvenilirligi test_konum_onerileri test_secili_konum_rotasi -v
+..\.venv\Scripts\python.exe -m unittest test_durak_grubu test_durak_aday_regresyonu test_genel_yer_regresyonu test_rota_guvenilirligi test_konum_onerileri test_secili_konum_rotasi -v
+Pop-Location
+```
+
+Yalnız backend durak grubu testleri:
+
+```powershell
+Push-Location back
+..\.venv\Scripts\python.exe -m unittest test_durak_grubu -v
 Pop-Location
 ```
 
@@ -710,7 +787,7 @@ flutter test
 Pop-Location
 ```
 
-Son paylaşılan tam Flutter test çalıştırmasında 40 test geçti.
+Son paylaşılan tam Flutter test çalıştırmasında 45 test geçti.
 
 Yalnız yolculuk takibi testlerini ayrıntılı çalıştırmak için:
 
@@ -720,7 +797,17 @@ flutter test test/yolculuk_takibi_test.dart --reporter expanded
 Pop-Location
 ```
 
-Yolculuk takibi dosyasında 9 test bulunur. Bunlar toplam 40 Flutter testinin içindedir.
+Yolculuk takibi dosyasında 11 test bulunur. Bunlar toplam 45 Flutter testinin içindedir.
+
+Yalnız mobil durak grubu seçim testleri:
+
+```powershell
+Push-Location mobil
+flutter test test/durak_grubu_secimi_test.dart --reporter expanded
+Pop-Location
+```
+
+Bu dosyadaki 3 test toplam 45 Flutter testinin içindedir.
 
 ### 20 sorguluk geliştirme değerlendirmesi
 
@@ -906,6 +993,7 @@ Veritabanındaki veri düzeltmeleri GitHub'a kod gönderilmesiyle başka kurulum
 - Geçmiş kaynaklardan tamamlanan durak adlarının güncel sahada doğrulanması ayrıca gerekir.
 - Haversine mesafesi kuş uçuşudur; yürüyüş yolu, yol geçişi veya erişilebilirlik kontrolü yapılmaz.
 - Durak adıyla yapı veya işletme adı aynı olsa bile koordinatları aynı kabul edilmez.
+- Aynı adlı durakların birlikte değerlendirilmesi, duraklar arasında yürünebilir bağlantı bulunduğunu veya iki durağın aynı fiziksel noktada olduğunu doğrulamaz.
 - Otomatik konum türü belirleme kuralları her belirsiz ifadeyi çözemez; gerektiğinde `durak` veya `adres` tercihi verilmelidir.
 - Yazım önerileri bütün hatalı ifadeleri çözemez; belirsiz adaylar kullanıcı onayı gerektirir.
 - LLM isteminde özgün yazımın korunması istenir; bu talimat modelin bütün sorgularda kurala uyacağını garanti etmez.
@@ -914,6 +1002,7 @@ Veritabanındaki veri düzeltmeleri GitHub'a kod gönderilmesiyle başka kurulum
 - Konum takibi yalnız ilgili harita ekranı ön plandayken çalışır; arka plan veya kilitli ekran bildirimi yoktur.
 - Cihazın bildirdiği doğruluk ve kuş uçuşu yakınlığı, doğru durakta veya yolun doğru tarafında olduğunuzu garanti etmez.
 - Haritada güzergâh bölümü kesme yaklaşık durak–çizgi eşleştirmesine dayanır; kaynak geometrisindeki boşluklar ve belirsizlikler korunur.
+- Haritada yolculuk bölümünün gösterilmiş olması, çizginin gerçek güzergâhla sahada doğrulandığı anlamına gelmez.
 - Gerçek yolculukta otomatik yaklaşma uyarısı henüz saha testinden geçmemiştir.
 - Kontrollü konum akışı testleri gerçek cihazın hareket hâlindeki GPS davranışını ve uyarı zamanlamasını bütünüyle temsil etmez.
 - Sefer saatleri hattın başlangıç durağındaki kalkış saatleridir; ara duraktan geçiş saati değildir.
