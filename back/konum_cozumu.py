@@ -1,4 +1,5 @@
 """Yer, harita adayı ve durak seçimi."""
+
 import re
 
 from fastapi import HTTPException
@@ -59,17 +60,11 @@ def _duraklar(yer):
                 else None
             ),
         }
-        for kod, ad, enlem, boylam
-        in durak_ara(yer)
+        for kod, ad, enlem, boylam in durak_ara(yer)
     ]
 
 
-def _secim(
-    yer,
-    tercih,
-    adaylar,
-    duraklar,
-):
+def _secim(yer, tercih, adaylar, duraklar):
     sonuc = _bos(yer, tercih)
     toplam = len(adaylar) + len(duraklar)
 
@@ -116,15 +111,8 @@ def _servis_hatasi(yer, tercih, hata):
     )
 
 
-def konumu_coz_genel(
-    yer,
-    tercih,
-    yer_id,
-    eski_cozum,
-):
-    temiz = metni_normalize_et(
-        yer or ""
-    ).strip()
+def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
+    temiz = metni_normalize_et(yer or "").strip()
 
     acik_durak = (
         tercih == "durak"
@@ -152,36 +140,19 @@ def konumu_coz_genel(
     if (
         not yer
         or temiz in _GENEL
-        or (
-            acik_durak
-            and yer_id is None
-        )
+        or (acik_durak and yer_id is None)
     ):
-        return eski_cozum(
-            yer,
-            tercih,
-            yer_id,
-        )
+        return eski_cozum(yer, tercih, yer_id)
 
     try:
         if yer_id is not None:
-            nokta = harita_yerini_getir(
-                yer_id
-            )
+            nokta = harita_yerini_getir(yer_id)
 
             if nokta is None:
-                return eski_cozum(
-                    yer,
-                    tercih,
-                    yer_id,
-                )
+                return eski_cozum(yer, tercih, yer_id)
 
             if not nokta["guncel"]:
-                adaylar = (
-                    adres_adaylarini_bul(
-                        nokta["ad"]
-                    )
-                )
+                adaylar = adres_adaylarini_bul(nokta["ad"])
 
                 ayni = [
                     aday
@@ -196,48 +167,26 @@ def konumu_coz_genel(
                 ]
 
                 if len(ayni) != 1:
-                    return _bos(
-                        yer,
-                        tercih,
-                    ), (
+                    return _bos(yer, tercih), (
                         "Seçilen harita kaydı "
                         "yenilenemedi. Seçimi "
                         "kaldırıp yeniden ara."
                     )
 
-                harita_adaylarini_kaydet(
-                    ayni
-                )
+                harita_adaylarini_kaydet(ayni)
+                nokta = harita_yerini_getir(yer_id)
 
-                nokta = (
-                    harita_yerini_getir(
-                        yer_id
-                    )
-                )
-
-            return _harita_sonucu(
-                yer,
-                nokta,
-            )
+            return _harita_sonucu(yer, nokta)
 
         katalog = yer_ara(yer)
-        yerler = (
-            katalog.get("yerler") or []
-        )
+        yerler = katalog.get("yerler") or []
 
         if katalog.get("durum") in {
             "kesin",
             "secim_gerekli",
         }:
-            if (
-                katalog.get("eslesme_turu")
-                == "ad_sorguda"
-            ):
-                return eski_cozum(
-                    yer,
-                    tercih,
-                    yer_id,
-                )
+            if katalog.get("eslesme_turu") == "ad_sorguda":
+                return eski_cozum(yer, tercih, yer_id)
 
             duraklar = (
                 _duraklar(yer)
@@ -248,67 +197,42 @@ def konumu_coz_genel(
             harita_kayitlari = []
 
             for kayit in yerler:
-                nokta = (
-                    harita_yerini_getir(
-                        kayit["yer_id"]
-                    )
-                )
+                nokta = harita_yerini_getir(kayit["yer_id"])
 
                 if nokta is not None:
                     harita_kayitlari.append({
-                        "yer_id": (
-                            kayit["yer_id"]
-                        ),
+                        "yer_id": kayit["yer_id"],
                         "ad": nokta["ad"],
                         "tur": "harita_yeri",
-                        "adres": (
-                            nokta[
-                                "bulunan_adres"
-                            ]
-                        ),
+                        "adres": nokta["bulunan_adres"],
                     })
 
             if harita_kayitlari:
                 harita_idleri = {
                     kayit["yer_id"]
-                    for kayit
-                    in harita_kayitlari
+                    for kayit in harita_kayitlari
                 }
 
                 digerleri = [
                     kayit
                     for kayit in yerler
-                    if kayit["yer_id"]
-                    not in harita_idleri
+                    if kayit["yer_id"] not in harita_idleri
                 ]
 
                 return _secim(
                     yer,
                     tercih,
-                    harita_kayitlari
-                    + digerleri,
+                    harita_kayitlari + digerleri,
                     duraklar,
                 )
 
-            sonuc, hata = eski_cozum(
-                yer,
-                tercih,
-                yer_id,
-            )
+            sonuc, hata = eski_cozum(yer, tercih, yer_id)
 
-            if (
-                sonuc.get("cozum_turu")
-                == "yer_secimi_gerekli"
-            ):
-                sonuc[
-                    "durak_onerileri"
-                ] = duraklar
-
+            if sonuc.get("cozum_turu") == "yer_secimi_gerekli":
+                sonuc["durak_onerileri"] = duraklar
                 return sonuc, hata
 
-            if sonuc.get(
-                "cozum_turu"
-            ) in {
+            if sonuc.get("cozum_turu") in {
                 "geocoding",
                 "resmi_yer_kaydi",
             }:
@@ -322,34 +246,43 @@ def konumu_coz_genel(
 
                 return sonuc, hata
 
-            if (
-                sonuc.get("cozum_turu")
-                == "servis_hatasi"
-            ):
+            if sonuc.get("cozum_turu") == "servis_hatasi":
                 return sonuc, hata
 
             if len(yerler) == 1:
-                adaylar = (
-                    adres_adaylarini_bul(
-                        yerler[0]["ad"]
-                    )
+                adaylar = adres_adaylarini_bul(
+                    yerler[0]["ad"]
                 )
 
                 if adaylar:
                     return _secim(
                         yer,
                         tercih,
-                        harita_adaylarini_kaydet(
-                            adaylar
-                        ),
+                        harita_adaylarini_kaydet(adaylar),
                         duraklar,
                     )
 
+            # Katalogdaki yerin harita konumu bulunamamış olsa da
+            # aynı adlı durak adaylarını kullanıcıya sun.
+            # Bina yerine otomatik durak seçme.
+            if (
+                tercih == "otomatik"
+                and duraklar
+                and sonuc.get("cozum_turu") in {
+                    "bulunamadi",
+                    "konum_dogrulanamadi",
+                }
+            ):
+                return _secim(
+                    yer,
+                    tercih,
+                    [],
+                    duraklar,
+                )
+
             return sonuc, hata
 
-        adaylar = adres_adaylarini_bul(
-            yer
-        )
+        adaylar = adres_adaylarini_bul(yer)
 
         duraklar = (
             _duraklar(yer)
@@ -358,11 +291,7 @@ def konumu_coz_genel(
         )
 
         if adaylar:
-            kayitlar = (
-                harita_adaylarini_kaydet(
-                    adaylar
-                )
-            )
+            kayitlar = harita_adaylarini_kaydet(adaylar)
 
             return _secim(
                 yer,
@@ -386,11 +315,7 @@ def konumu_coz_genel(
         )
 
     except GeocodingError as hata:
-        return _servis_hatasi(
-            yer,
-            tercih,
-            hata,
-        )
+        return _servis_hatasi(yer, tercih, hata)
 
     except HTTPException:
         raise

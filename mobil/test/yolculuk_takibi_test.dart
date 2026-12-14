@@ -411,4 +411,111 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final hataIleKesilsin in [true, false]) {
+    testWidgets(
+      hataIleKesilsin
+          ? 'Konum akışı hata verince durur ve yeniden başlatılabilir'
+          : 'Konum akışı kapanınca durur ve yeniden başlatılabilir',
+      (tester) async {
+        var simdi = zaman;
+        var akisCagrilari = 0;
+        var titresimler = 0;
+
+        final ilkAkis = StreamController<Position>();
+        final ikinciAkis = StreamController<Position>();
+
+        // İlk akış test sırasında kapatılmış olabilir.
+        // Kapalı akışın close() Future'ını temizlikte tekrar bekleme.
+        addTearDown(() async {
+          if (!ilkAkis.isClosed) {
+            await ilkAkis.close();
+          }
+        });
+
+        addTearDown(() async {
+          if (!ikinciAkis.isClosed) {
+            await ikinciAkis.close();
+          }
+        });
+
+        await tester.pumpWidget(
+          ekran(
+            YolculukTakibi(
+              secenek: const {'inis_duragi': hedef},
+              konumAkisi: () {
+                akisCagrilari++;
+                return akisCagrilari == 1 ? ilkAkis.stream : ikinciAkis.stream;
+              },
+              saat: () => simdi,
+              titresim: () async {
+                titresimler++;
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Araca bindim, takibi başlat'));
+        await tester.pumpAndSettle();
+
+        expect(akisCagrilari, 1);
+        expect(find.text('Konum takibi açık'), findsOneWidget);
+
+        // Kesinti öncesinde yalnız bir yakın ölçüm gönder.
+        ilkAkis.add(konum(simdi));
+        await tester.pump();
+
+        expect(titresimler, 0);
+
+        if (hataIleKesilsin) {
+          ilkAkis.addError(StateError('Kontrollü akış hatası'));
+          await tester.pumpAndSettle();
+        } else {
+          final kapanma = ilkAkis.close();
+          await tester.pumpAndSettle();
+          await kapanma;
+        }
+
+        expect(find.text('Konum takibi kapalı'), findsOneWidget);
+        expect(ilkAkis.hasListener, isFalse);
+        expect(titresimler, 0);
+        expect(akisCagrilari, 1);
+
+        expect(
+          find.textContaining(
+            hataIleKesilsin ? 'Konum akışı kesildi' : 'Konum akışı bitti',
+          ),
+          findsOneWidget,
+        );
+
+        // Kullanıcı başlatmadan yeni akış açılmamalı.
+        final baslatDugmesi = find.text('Araca bindim, takibi başlat');
+
+        await tester.ensureVisible(baslatDugmesi);
+        await tester.tap(baslatDugmesi);
+        await tester.pumpAndSettle();
+
+        expect(akisCagrilari, 2);
+        expect(find.text('Konum takibi açık'), findsOneWidget);
+
+        // Önceki akıştaki yakın ölçüm yeni takibe taşınmamalı.
+        simdi = simdi.add(const Duration(seconds: 3));
+        ikinciAkis.add(konum(simdi));
+        await tester.pump();
+
+        expect(titresimler, 0);
+
+        // Yeni akışın ikinci güvenilir ölçümüyle uyarı verilmeli.
+        simdi = simdi.add(const Duration(seconds: 3));
+        ikinciAkis.add(konum(simdi));
+        await tester.pumpAndSettle();
+
+        expect(titresimler, 1);
+        expect(ikinciAkis.hasListener, isFalse);
+        expect(find.text('Konum takibi kapalı'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 }

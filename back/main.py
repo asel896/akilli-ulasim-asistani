@@ -11,6 +11,7 @@ from geocoding import adresi_koordinata_cevir, GeocodingError
 from yer_aramasi import yer_ara, yer_getir
 from rota_api import router as rota_router, _duraklari_yukle, Koordinat
 from konum_onerileri import router as konum_oneri_router
+from durak_grubu import durak_grubunu_coz
 
 from adres_coz import (
     adresleri_coz,
@@ -62,6 +63,16 @@ class AdresCozIstegi(BaseModel):
 
 
 class DogalDilRotaIstegi(BaseModel):
+    baslangic_durak_kodlari: list[str] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=50,
+    )
+    hedef_durak_kodlari: list[str] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=50,
+    )
     yakindaki_duraklari_kullan: bool = False
     baslangic_metni: str | None = Field(
         default=None,
@@ -930,6 +941,49 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             detail="Soru boş olamaz.",
         )
 
+    # Durak grubu ile tek durak veya yer seçimini karıştırma.
+    for etiket, kodlar, tek_kod, yer_id, tur in (
+        (
+            "Başlangıç",
+            istek.baslangic_durak_kodlari,
+            istek.baslangic_durak_kodu,
+            istek.baslangic_yer_id,
+            istek.baslangic_turu,
+        ),
+        (
+            "Hedef",
+            istek.hedef_durak_kodlari,
+            istek.hedef_durak_kodu,
+            istek.hedef_yer_id,
+            istek.hedef_turu,
+        ),
+    ):
+        if kodlar is not None and (
+            tek_kod is not None
+            or yer_id is not None
+            or tur == "adres"
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"{etiket}: Durak grubu, tek durak veya "
+                    "yer/adres seçimiyle birlikte gönderilemez."
+                ),
+            )
+
+    if (
+        istek.baslangic_durak_kodlari is not None
+        and istek.baslangic_koordinati is not None
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Başlangıç durak grubu ile cihaz konumu "
+                "birlikte gönderilemez."
+            ),
+        )
+
+    # Önceden var olan tek durak/yer seçimi kontrolü.
     for kod, yer_id, tur in (
         (
             istek.baslangic_durak_kodu,
@@ -1047,33 +1101,43 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             if not isinstance(yerler, dict):
                 yerler = {}
 
-        baslangic, bas_hata = konumu_coz(
+        if istek.baslangic_durak_kodlari is not None:
+            baslangic, bas_hata = durak_grubunu_coz(
+                istek.baslangic_durak_kodlari
+            )
+        else:
+            baslangic, bas_hata = konumu_coz(
+                (
+                    f"{istek.baslangic_durak_kodu} kodlu durak"
+                    if istek.baslangic_durak_kodu
+                    else yerler.get("baslangic")
+                ),
+                (
+                    "durak"
+                    if istek.baslangic_durak_kodu
+                    else istek.baslangic_turu
+                ),
+                istek.baslangic_yer_id,
+            )
+
+    if istek.hedef_durak_kodlari is not None:
+        hedef, hedef_hata = durak_grubunu_coz(
+            istek.hedef_durak_kodlari
+        )
+    else:
+        hedef, hedef_hata = konumu_coz(
             (
-                f"{istek.baslangic_durak_kodu} kodlu durak"
-                if istek.baslangic_durak_kodu
-                else yerler.get("baslangic")
+                f"{istek.hedef_durak_kodu} kodlu durak"
+                if istek.hedef_durak_kodu
+                else yerler.get("hedef")
             ),
             (
                 "durak"
-                if istek.baslangic_durak_kodu
-                else istek.baslangic_turu
+                if istek.hedef_durak_kodu
+                else istek.hedef_turu
             ),
-            istek.baslangic_yer_id,
+            istek.hedef_yer_id,
         )
-
-    hedef, hedef_hata = konumu_coz(
-        (
-            f"{istek.hedef_durak_kodu} kodlu durak"
-            if istek.hedef_durak_kodu
-            else yerler.get("hedef")
-        ),
-        (
-            "durak"
-            if istek.hedef_durak_kodu
-            else istek.hedef_turu
-        ),
-        istek.hedef_yer_id,
-    )
 
     ortak = {
         "baslangic": baslangic,
@@ -1156,7 +1220,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         istek.yaricap_metre,
     )
 
-
     from durak_secimi import binis_adaylarini_isaretle
 
     bas = binis_adaylarini_isaretle(baslangic, bas)
@@ -1175,13 +1238,12 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 )
                 continue
 
-        
             konum["arama_kapsami"] = (
-            "Harita kaydının alan sınırları içindeki duraklar."
-            if any(d.get("alan_icinde") for d in adaylar)
-            else (
-                "Harita noktasının çevresindeki duraklar aranıyor. "
-                "Erişim mesafeleri kuş uçuşudur."
+                "Harita kaydının alan sınırları içindeki duraklar."
+                if any(d.get("alan_icinde") for d in adaylar)
+                else (
+                    "Harita noktasının çevresindeki duraklar aranıyor. "
+                    "Erişim mesafeleri kuş uçuşudur."
                 )
             )
 
@@ -1190,8 +1252,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         son,
         istek.sonuc_limiti,
     )
-
-
 
     cevap = harita_koordinatlarini_ekle(
         cevap,
@@ -1206,7 +1266,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             "adaylar_kisitlandi": False,
         }
     )
-
 
 
 def konumu_coz(yer, tercih="otomatik", yer_id=None):

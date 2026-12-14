@@ -65,9 +65,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
   void _oneriSec(bool baslangic, Map<String, dynamic> aday) {
     if (_yukleniyor || _konumAliniyor) return;
+
     if (baslangic && _cihazKonumu != null) {
       _konumuBirak(metniTemizle: false);
     }
+
     setState(() {
       if (baslangic) {
         _basSecim = Map<String, dynamic>.from(aday);
@@ -76,6 +78,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         _hedefSecim = Map<String, dynamic>.from(aday);
         _hedef.text = aday['ad'].toString();
       }
+
       _sonuc = null;
       _mesaj = null;
     });
@@ -83,13 +86,18 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
   void _durakSec(bool baslangic, Map<String, dynamic> durak) {
     final kod = durak['durak_kodu']?.toString();
-    if (kod == null || kod.isEmpty || _yukleniyor || _konumAliniyor) return;
+
+    if (kod == null || kod.isEmpty || _yukleniyor || _konumAliniyor) {
+      return;
+    }
+
     // Başlangıç seçimi GPS'yi bırakır; hedef seçimi GPS'yi korur.
     _oneriSec(baslangic, {
       'tur': 'durak',
       'durak_kodu': kod,
       'ad': _durakAdi(durak),
     });
+
     _rotaAra();
   }
 
@@ -169,11 +177,65 @@ class _RotaEkraniState extends State<RotaEkrani> {
     return _secimDuraklari(konum).isNotEmpty;
   }
 
+  List<Map<String, dynamic>> _ayniAdliDurakGruplari(
+    List<Map<String, dynamic>> duraklar,
+  ) {
+    String adAnahtari(String ad) {
+      var temiz = ad.replaceAll('İ', 'i').replaceAll('I', 'i').toLowerCase();
+
+      const donusumler = {
+        'ı': 'i',
+        'ş': 's',
+        'ğ': 'g',
+        'ü': 'u',
+        'ö': 'o',
+        'ç': 'c',
+      };
+
+      for (final donusum in donusumler.entries) {
+        temiz = temiz.replaceAll(donusum.key, donusum.value);
+      }
+
+      // Sayılar korunur; farklı numaralı duraklar birleştirilmez.
+      return temiz
+          .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ');
+    }
+
+    final gruplar = <String, Map<String, dynamic>>{};
+
+    for (final durak in duraklar) {
+      final kod = durak['durak_kodu']?.toString() ?? '';
+      final ad = _durakAdi(durak);
+      final anahtar = adAnahtari(ad);
+
+      if (!RegExp(r'^[0-9]{5}$').hasMatch(kod) || anahtar.isEmpty) {
+        continue;
+      }
+
+      final grup = gruplar.putIfAbsent(
+        anahtar,
+        () => {'ad': ad, 'durak_kodlari': <String>[]},
+      );
+
+      final kodlar = grup['durak_kodlari'] as List<String>;
+
+      if (!kodlar.contains(kod)) {
+        kodlar.add(kod);
+      }
+    }
+
+    return gruplar.values.where((grup) {
+      final kodlar = grup['durak_kodlari'] as List<String>;
+      return kodlar.length >= 2 && kodlar.length <= 50;
+    }).toList();
+  }
+
   Future<String?> _konumSec(String baslik, Map<String, dynamic> konum) {
     final ad = konum['anlasilan_yer']?.toString() ?? 'Bu yer';
 
     final koordinat = _nesne(konum['adres_koordinati']);
-
     final lat = koordinat['enlem'];
     final lon = koordinat['boylam'];
 
@@ -188,9 +250,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         lon <= 180;
 
     final bulunanAdres = koordinat['bulunan_adres']?.toString();
-
     final secimDuraklari = _secimDuraklari(konum);
-
     final yerAdaylari = _yerAdaylari(konum);
 
     if (yerAdaylari.isNotEmpty && secimDuraklari.isEmpty) {
@@ -318,10 +378,42 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 const SizedBox(height: 16),
                 const Text('Bulunan otobüs durakları:'),
                 const SizedBox(height: 8),
+                for (final grup in _ayniAdliDurakGruplari(secimDuraklari))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(
+                          dialogContext,
+                          'grup|${jsonEncode(grup)}',
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(grup['ad'].toString()),
+                            const SizedBox(height: 4),
+                            const Text('Bu duraklarla rota ara'),
+                            const Text(
+                              'Aynı adlı duraklar birlikte değerlendirilir. '
+                              'Kullanılacak durak rota sonucunda gösterilir.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const Text(
+                  'Belirli bir durağı kullanmak istersen aşağıdan seç:',
+                ),
+                const SizedBox(height: 8),
                 for (final durak in secimDuraklari)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: FilledButton(
+                    child: OutlinedButton(
                       onPressed: () {
                         Navigator.pop(
                           dialogContext,
@@ -382,10 +474,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
       if (!await Geolocator.isLocationServiceEnabled()) {
         throw Exception('Cihazın konum hizmeti kapalı. Açıp tekrar dene.');
       }
+
       var izin = await Geolocator.checkPermission();
+
       if (izin == LocationPermission.denied) {
         izin = await Geolocator.requestPermission();
       }
+
       if (izin == LocationPermission.denied ||
           izin == LocationPermission.deniedForever) {
         throw Exception(
@@ -393,6 +488,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         );
       }
     }
+
     return Geolocator.getCurrentPosition(
       locationSettings: kIsWeb
           ? WebSettings(
@@ -409,9 +505,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
   Future<void> _konumumuAl() async {
     if (_yukleniyor || _konumAliniyor) return;
+
     FocusScope.of(context).unfocus();
+
     setState(() {
       if (_cihazKonumu != null) _baslangic.clear();
+
       _cihazKonumu = null;
       _basSecim = null;
       _konumDogrulugu = null;
@@ -420,14 +519,19 @@ class _RotaEkraniState extends State<RotaEkrani> {
       _mesaj = null;
       _sonuc = null;
     });
+
     try {
       final saglayici = widget.konumSaglayici ?? _cihazdanKonumAl;
       final konum = await saglayici().timeout(const Duration(seconds: 25));
+
       if (!mounted) return;
+
       konumOlcumunuDogrula(konum, DateTime.now());
+
       final lat = konum.latitude;
       final lon = konum.longitude;
       final dogruluk = bildirilenKonumDogrulugu(konum, web: kIsWeb);
+
       if (dogruluk == null || dogruluk > 400) {
         final kabul = await showDialog<bool>(
           context: context,
@@ -453,9 +557,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
             ],
           ),
         );
+
         if (!mounted || kabul != true) return;
+
         konumOlcumunuDogrula(konum, DateTime.now());
       }
+
       setState(() {
         _cihazKonumu = {'enlem': lat, 'boylam': lon};
         _konumDogrulugu = dogruluk;
@@ -475,20 +582,25 @@ class _RotaEkraniState extends State<RotaEkrani> {
     } catch (hata) {
       _hataGoster(hata.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _konumAliniyor = false);
+      if (mounted) {
+        setState(() => _konumAliniyor = false);
+      }
     }
   }
 
   void _konumuBirak({bool metniTemizle = true}) {
     if (_yukleniyor || _konumAliniyor) return;
+
     setState(() {
       _cihazKonumu = null;
       _konumDogrulugu = null;
       _konumAlinmaZamani = null;
+
       if (metniTemizle) {
         _baslangic.clear();
         _basSecim = null;
       }
+
       _sonuc = null;
       _mesaj = null;
     });
@@ -498,6 +610,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     final nokta = _cihazKonumu;
     final dogruluk = _konumDogrulugu;
     final zaman = _konumAlinmaZamani;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -582,6 +695,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
       );
       return;
     }
+
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -593,27 +707,47 @@ class _RotaEkraniState extends State<RotaEkrani> {
     final cihazKonumu = _cihazKonumu == null
         ? null
         : Map<String, double>.from(_cihazKonumu!);
+
     final konumDogrulugu = _konumDogrulugu;
+
     var basAd = _baslangic.text.trim();
     var hedefAd = _hedef.text.trim();
+
     var basDurakKodu = _basSecim?['tur'] == 'durak'
         ? _basSecim!['durak_kodu']?.toString()
         : null;
+
     var hedefDurakKodu = _hedefSecim?['tur'] == 'durak'
         ? _hedefSecim!['durak_kodu']?.toString()
         : null;
+
+    List<String>? basDurakKodlari = _basSecim?['tur'] == 'durak_grubu'
+        ? _liste(_basSecim?['durak_kodlari'])
+              .map((kod) => kod.toString())
+              .toList()
+        : null;
+
+    List<String>? hedefDurakKodlari = _hedefSecim?['tur'] == 'durak_grubu'
+        ? _liste(_hedefSecim?['durak_kodlari'])
+              .map((kod) => kod.toString())
+              .toList()
+        : null;
+
     int? basYerId = _basSecim?['tur'] == 'yer'
         ? _basSecim!['yer_id'] as int?
         : null;
+
     int? hedefYerId = _hedefSecim?['tur'] == 'yer'
         ? _hedefSecim!['yer_id'] as int?
         : null;
-    var basTercih = basDurakKodu != null
+
+    var basTercih = basDurakKodu != null || basDurakKodlari != null
         ? 'durak'
         : basYerId != null
         ? 'adres'
         : 'otomatik';
-    var hedefTercih = hedefDurakKodu != null
+
+    var hedefTercih = hedefDurakKodu != null || hedefDurakKodlari != null
         ? 'durak'
         : hedefYerId != null
         ? 'adres'
@@ -631,6 +765,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             'Konum ölçümü eskidi. Konumunu yenileyip tekrar ara.',
           );
         }
+
         final cevap = await istemci
             .post(
               apiUri('/rota/dogal-dil'),
@@ -645,8 +780,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 },
                 if (cihazKonumu == null) 'baslangic_metni': basAd,
                 'hedef_metni': hedefAd,
-                'baslangic_durak_kodu': ?basDurakKodu,
-                'hedef_durak_kodu': ?hedefDurakKodu,
+                if (basDurakKodu != null) 'baslangic_durak_kodu': basDurakKodu,
+                if (hedefDurakKodu != null) 'hedef_durak_kodu': hedefDurakKodu,
+                if (basDurakKodlari != null)
+                  'baslangic_durak_kodlari': basDurakKodlari,
+                if (hedefDurakKodlari != null)
+                  'hedef_durak_kodlari': hedefDurakKodlari,
                 'baslangic_turu': basTercih,
                 'hedef_turu': hedefTercih,
                 'baslangic_yer_id': basYerId,
@@ -700,16 +839,32 @@ class _RotaEkraniState extends State<RotaEkrani> {
             return;
           }
 
-          if (secim.startsWith('yer|')) {
+          if (secim.startsWith('grup|')) {
+            final grup = _nesne(jsonDecode(secim.substring(5)));
+
+            basDurakKodlari = _liste(grup['durak_kodlari'])
+                .map((kod) => kod.toString())
+                .toList();
+
+            basDurakKodu = null;
+            basYerId = null;
+            basTercih = 'durak';
+            basAd = grup['ad'].toString();
+          } else if (secim.startsWith('yer|')) {
             basYerId = int.tryParse(secim.substring(4));
             basDurakKodu = null;
+            basDurakKodlari = null;
             basTercih = 'adres';
           } else if (secim.startsWith('durak|')) {
             basYerId = null;
+            basDurakKodlari = null;
             basTercih = 'durak';
             basDurakKodu = secim.substring(6);
             basAd = '$basDurakKodu kodlu durak';
           } else {
+            basYerId = null;
+            basDurakKodu = null;
+            basDurakKodlari = null;
             basTercih = 'adres';
             basAd = basKonum['anlasilan_yer']?.toString() ?? basAd;
           }
@@ -729,16 +884,32 @@ class _RotaEkraniState extends State<RotaEkrani> {
             return;
           }
 
-          if (secim.startsWith('yer|')) {
+          if (secim.startsWith('grup|')) {
+            final grup = _nesne(jsonDecode(secim.substring(5)));
+
+            hedefDurakKodlari = _liste(grup['durak_kodlari'])
+                .map((kod) => kod.toString())
+                .toList();
+
+            hedefDurakKodu = null;
+            hedefYerId = null;
+            hedefTercih = 'durak';
+            hedefAd = grup['ad'].toString();
+          } else if (secim.startsWith('yer|')) {
             hedefYerId = int.tryParse(secim.substring(4));
             hedefDurakKodu = null;
+            hedefDurakKodlari = null;
             hedefTercih = 'adres';
           } else if (secim.startsWith('durak|')) {
             hedefYerId = null;
+            hedefDurakKodlari = null;
             hedefTercih = 'durak';
             hedefDurakKodu = secim.substring(6);
             hedefAd = '$hedefDurakKodu kodlu durak';
           } else {
+            hedefYerId = null;
+            hedefDurakKodu = null;
+            hedefDurakKodlari = null;
             hedefTercih = 'adres';
             hedefAd = hedefKonum['anlasilan_yer']?.toString() ?? hedefAd;
           }
@@ -748,17 +919,35 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
         if (yenidenAra) {
           setState(() {
-            _basSecim = basDurakKodu != null
+            _basSecim = basDurakKodlari != null
+                ? {
+                    'tur': 'durak_grubu',
+                    'durak_kodlari': List<String>.from(
+                      basDurakKodlari ?? const <String>[],
+                    ),
+                    'ad': basAd,
+                  }
+                : basDurakKodu != null
                 ? {'tur': 'durak', 'durak_kodu': basDurakKodu, 'ad': basAd}
                 : basYerId != null
                 ? {'tur': 'yer', 'yer_id': basYerId, 'ad': basAd}
                 : null;
-            _hedefSecim = hedefDurakKodu != null
+
+            _hedefSecim = hedefDurakKodlari != null
+                ? {
+                    'tur': 'durak_grubu',
+                    'durak_kodlari': List<String>.from(
+                      hedefDurakKodlari ?? const <String>[],
+                    ),
+                    'ad': hedefAd,
+                  }
+                : hedefDurakKodu != null
                 ? {'tur': 'durak', 'durak_kodu': hedefDurakKodu, 'ad': hedefAd}
                 : hedefYerId != null
                 ? {'tur': 'yer', 'yer_id': hedefYerId, 'ad': hedefAd}
                 : null;
           });
+
           continue;
         }
 
@@ -766,6 +955,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
         setState(() {
           _sonuc = veri;
+
           _mesaj = cihazKonumu != null && veri['baslangic_aday_sayisi'] == 0
               ? 'Alınan konumun 400 m çevresinde kayıtlı durak bulunamadı. '
                     'Konumunu kontrol et veya Malatya’da bir başlangıç yeri yaz.'
@@ -839,7 +1029,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
         satirlar.add(kapsam);
       }
     } else if (cozum == 'durak_eslesmesi') {
-      satirlar.add('Durak eşleşmesi kullanılıyor.');
+      satirlar.add(
+        konum['durak_grubu_secildi'] == true
+            ? 'Seçtiğin aynı adlı duraklar birlikte değerlendiriliyor. '
+                  'Kullanılacak durak rota kartında gösterilir.'
+            : 'Durak eşleşmesi kullanılıyor.',
+      );
     } else {
       satirlar.add('Konum çözümlenemedi.');
     }
@@ -1127,6 +1322,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           if (_cihazKonumu != null) {
                             _konumuBirak(metniTemizle: false);
                           }
+
                           setState(() {
                             _basSecim = null;
                             _sonuc = null;
@@ -1189,7 +1385,6 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   _anlasilanKonum('hedef', 'Anlaşılan hedef'),
                 ],
                 const SizedBox(height: 12),
-
                 ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
                 if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
                   const Padding(
@@ -1211,7 +1406,6 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       ...digerBinisler.map((s) => _rotaKarti(_nesne(s))),
                     ],
                   ),
-
                 if (liste.isNotEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 12),
