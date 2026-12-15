@@ -580,3 +580,160 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
     );
   }
 }
+
+
+class HaritadanKonumSecEkrani extends StatefulWidget {
+  const HaritadanKonumSecEkrani({
+    super.key,
+    this.baslangicMerkezi,
+  });
+
+  final LatLng? baslangicMerkezi;
+
+  @override
+  State<HaritadanKonumSecEkrani> createState() =>
+      _HaritadanKonumSecEkraniState();
+}
+
+class _HaritadanKonumSecEkraniState extends State<HaritadanKonumSecEkrani> {
+  final _kontrol = MapController();
+  LatLng? _secilen;
+
+  void _yakinlastir(double fark) {
+    final kamera = _kontrol.camera;
+    final yeniZoom = (kamera.zoom + fark).clamp(5.0, 19.0).toDouble();
+    _kontrol.move(kamera.center, yeniZoom);
+  }
+
+  @override
+  void dispose() {
+    _kontrol.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final merkez =
+        widget.baslangicMerkezi ?? const LatLng(38.3489, 38.3095);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Haritadan hedef seç')),
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              'Gitmek istediğin yere haritada dokun, sonra alttan onayla.',
+            ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _kontrol,
+                  options: MapOptions(
+                    crs: const _TekDunyaMercator(),
+                    initialCenter: merkez,
+                    initialZoom: 13.5,
+                    minZoom: 5,
+                    maxZoom: 19,
+                    onTap: (_, nokta) {
+                      setState(() {
+                        _secilen = nokta;
+                      });
+                    },
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'tr.akilliulasim.mobil',
+                      maxNativeZoom: 19,
+                    ),
+                    if (_secilen != null)
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: _secilen!,
+                            width: 48,
+                            height: 48,
+                            child: const Icon(
+                              Icons.flag,
+                              color: Colors.purple,
+                              size: 40,
+                            ),
+                          ),
+                        ],
+                      ),
+                    RichAttributionWidget(
+                      attributions: [
+                        TextSourceAttribution(
+                          'OpenStreetMap contributors',
+                          onTap: () async {
+                            await launchUrl(
+                              Uri.parse(
+                                'https://www.openstreetmap.org/copyright',
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FloatingActionButton.small(
+                        heroTag: 'hedef-harita-arti',
+                        tooltip: 'Yakınlaştır',
+                        onPressed: () => _yakinlastir(1),
+                        child: const Icon(Icons.add),
+                      ),
+                      const SizedBox(height: 8),
+                      FloatingActionButton.small(
+                        heroTag: 'hedef-harita-eksi',
+                        tooltip: 'Uzaklaştır',
+                        onPressed: () => _yakinlastir(-1),
+                        child: const Icon(Icons.remove),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _secilen == null
+                          ? 'Henüz nokta seçilmedi.'
+                          : 'Seçilen: '
+                              '${_secilen!.latitude.toStringAsFixed(6)}, '
+                              '${_secilen!.longitude.toStringAsFixed(6)}',
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _secilen == null
+                        ? null
+                        : () => Navigator.pop(context, _secilen),
+                    icon: const Icon(Icons.check),
+                    label: const Text('Bu konumu seç'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

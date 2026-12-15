@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from db import baglanti_ac
 from geocoding import adresi_koordinata_cevir, GeocodingError
-from yer_aramasi import yer_ara, yer_getir
+from yer_aramasi import yer_ara, yer_getir, yer_koordinat_kaydi
 from rota_api import router as rota_router, _duraklari_yukle, Koordinat
 from konum_onerileri import router as konum_oneri_router
 from durak_grubu import durak_grubunu_coz
@@ -89,6 +89,7 @@ class DogalDilRotaIstegi(BaseModel):
     )
     soru: str = Field(min_length=1, max_length=1000)
     baslangic_koordinati: Koordinat | None = None
+    hedef_koordinati: Koordinat | None = None
     baslangic_dogruluk_metre: float | None = Field(
         default=None,
         ge=0,
@@ -442,12 +443,18 @@ def _konumu_coz_onceki(yer, tercih="otomatik", yer_id=None):
                 )
 
             if koordinat is None:
-                sonuc["cozum_turu"] = "konum_dogrulanamadi"
-                return sonuc, (
-                    "Bu yerin harita konumu bulunamadı. "
-                    "Mahalle, ilçe veya açık adres ekleyerek "
-                    "yeniden ara."
-                )
+                if (
+                    secilen.get("enlem") is not None
+                    and secilen.get("boylam") is not None
+                ):
+                    koordinat = yer_koordinat_kaydi(secilen)
+                else:
+                    sonuc["cozum_turu"] = "konum_dogrulanamadi"
+                    return sonuc, (
+                        "Bu yerin harita konumu bulunamadı. "
+                        "Mahalle, ilçe veya açık adres ekleyerek "
+                        "yeniden ara."
+                    )
 
             sonuc["anlasilan_yer"] = secilen["ad"]
             sonuc["konum_turu"] = "adres"
@@ -1021,7 +1028,7 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
 
         hedef_metni = (istek.hedef_metni or "").strip()
 
-        if not hedef_metni:
+        if not hedef_metni and istek.hedef_koordinati is None:
             raise HTTPException(
                 status_code=422,
                 detail="Cihaz konumuyla arama için hedef_metni gerekli.",
@@ -1079,7 +1086,7 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 detail="Hedef metni boş olamaz.",
             )
 
-        if bas_metin and hedef_metin:
+        if bas_metin and (hedef_metin or istek.hedef_koordinati is not None):
             yerler = {
                 "baslangic": bas_metin,
                 "hedef": hedef_metin,
@@ -1120,7 +1127,37 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 istek.baslangic_yer_id,
             )
 
-    if istek.hedef_durak_kodlari is not None:
+
+    if istek.hedef_koordinati is not None:
+        hedef_nokta = istek.hedef_koordinati
+
+        if hedef_nokta.enlem == 0 and hedef_nokta.boylam == 0:
+            raise HTTPException(
+                status_code=422,
+                detail="Geçerli bir hedef konumu gerekli.",
+            )
+
+        hedef = {
+            "anlasilan_yer": "Haritadan seçilen hedef",
+            "eslesme_sayisi": 1,
+            "birden_fazla_eslesme": False,
+            "konum_turu": "adres",
+            "cozum_turu": "geocoding",
+            "adres_koordinati": {
+                "enlem": hedef_nokta.enlem,
+                "boylam": hedef_nokta.boylam,
+                "bulunan_adres": "Haritadan seçilen hedef konumu",
+                "kaynak": "harita_secimi",
+                "alan_geojson": None,
+            },
+            "durak_eslesmeleri": [],
+            "ayni_adli_duraklar": [],
+            "geocoding_hatasi": None,
+        }
+        hedef_hata = None
+
+
+    elif istek.hedef_durak_kodlari is not None:
         hedef, hedef_hata = durak_grubunu_coz(
             istek.hedef_durak_kodlari
         )

@@ -117,18 +117,36 @@ def yolculuk_bolumu(noktalar, duraklar, binis_sirasi, inis_sirasi, tolerans_metr
     birlesim_mesafesi = 0.0
     try:
         eslesme = _eslestir(hat, tum, tolerans_metre)
-    except BolumEslesmeHatasi:
-        if not ring_mi:
-            raise
-        lat1, lon1 = map(math.radians, hat[-1])
-        lat2, lon2 = map(math.radians, hat[0])
-        a = math.sin((lat2-lat1)/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
-        birlesim_mesafesi = 6371008.8 * 2 * math.asin(math.sqrt(min(1.0, a)))
-        if birlesim_mesafesi > 500:
-            raise BolumEslesmeHatasi('Ring çizgisinin başlangıç ve bitişi birbirinden çok uzak.')
-        kesik = len(hat)-1
-        hat = hat + hat
-        eslesme = _eslestir(hat, tum, tolerans_metre, kesik)
+    except BolumEslesmeHatasi as ilk_hata:
+        eslesme = None
+        if ring_mi:
+            lat1, lon1 = map(math.radians, hat[-1])
+            lat2, lon2 = map(math.radians, hat[0])
+            a = math.sin((lat2-lat1)/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
+            birlesim_mesafesi = 6371008.8 * 2 * math.asin(math.sqrt(min(1.0, a)))
+            if birlesim_mesafesi > 500:
+                raise BolumEslesmeHatasi('Ring çizgisinin başlangıç ve bitişi birbirinden çok uzak.')
+            kesik = len(hat)-1
+            hat = hat + hat
+            eslesme = _eslestir(hat, tum, tolerans_metre, kesik)
+        else:
+            ters_hat = hat[::-1]
+            try:
+                eslesme = _eslestir(ters_hat, tum, tolerans_metre)
+                hat = ters_hat
+            except BolumEslesmeHatasi:
+                bolum_duraklar = tum[bas_i:son_i + 1]
+                for aday_hat in (hat, ters_hat):
+                    try:
+                        eslesme = _eslestir(aday_hat, bolum_duraklar, tolerans_metre)
+                        hat = aday_hat
+                        tum = bolum_duraklar
+                        bas_i, son_i = 0, len(bolum_duraklar) - 1
+                        break
+                    except BolumEslesmeHatasi:
+                        continue
+            if eslesme is None:
+                raise ilk_hata
     adaylar, ileri, geri, yol, en_az, birikim = eslesme
     if kesik is not None:
         ilk = adaylar[0][yol[0]][0]

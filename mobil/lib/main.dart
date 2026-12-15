@@ -9,8 +9,10 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 
 import 'api_ayarlari.dart';
+
 
 void main() => runApp(const UlasimApp());
 
@@ -55,6 +57,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   bool _yukleniyor = false;
   bool _konumAliniyor = false;
   Map<String, double>? _cihazKonumu;
+  Map<String, double>? _hedefKoordinati;
   double? _konumDogrulugu;
   DateTime? _konumAlinmaZamani;
   String? _mesaj;
@@ -75,6 +78,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         _basSecim = Map<String, dynamic>.from(aday);
         _baslangic.text = aday['ad'].toString();
       } else {
+        _hedefKoordinati = null;
         _hedefSecim = Map<String, dynamic>.from(aday);
         _hedef.text = aday['ad'].toString();
       }
@@ -659,6 +663,35 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 
+Future<void> _haritadanHedefSec() async {
+    if (_yukleniyor || _konumAliniyor) return;
+
+    FocusScope.of(context).unfocus();
+
+    final merkez = _cihazKonumu == null
+        ? null
+        : LatLng(_cihazKonumu!['enlem']!, _cihazKonumu!['boylam']!);
+
+    final secilen = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute<LatLng>(
+        builder: (_) => HaritadanKonumSecEkrani(baslangicMerkezi: merkez),
+      ),
+    );
+
+    if (!mounted || secilen == null) return;
+
+    setState(() {
+      _hedefKoordinati = {
+        'enlem': secilen.latitude,
+        'boylam': secilen.longitude,
+      };
+      _hedefSecim = null;
+      _hedef.text = 'Haritadan seçilen hedef';
+      _sonuc = null;
+      _mesaj = null;
+    });
+  }
+
   @override
   void dispose() {
     _istemci?.close();
@@ -709,6 +742,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
         : Map<String, double>.from(_cihazKonumu!);
 
     final konumDogrulugu = _konumDogrulugu;
+
+    final hedefKoordinati = _hedefKoordinati == null
+        ? null
+        : Map<String, double>.from(_hedefKoordinati!);
 
     var basAd = _baslangic.text.trim();
     var hedefAd = _hedef.text.trim();
@@ -779,7 +816,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   'baslangic_dogruluk_metre': konumDogrulugu,
                 },
                 if (cihazKonumu == null) 'baslangic_metni': basAd,
-                'hedef_metni': hedefAd,
+                if (hedefKoordinati != null)
+                  'hedef_koordinati': hedefKoordinati,
+                if (hedefKoordinati == null) 'hedef_metni': hedefAd,
                 if (basDurakKodu != null) 'baslangic_durak_kodu': basDurakKodu,
                 if (hedefDurakKodu != null) 'hedef_durak_kodu': hedefDurakKodu,
                 if (basDurakKodlari != null)
@@ -1347,6 +1386,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         istemciOlustur: widget.istemciOlustur,
                         enabled: !_yukleniyor && !_konumAliniyor,
                         onChanged: (_) => setState(() {
+                          _hedefKoordinati = null;
                           _hedefSecim = null;
                           _sonuc = null;
                           _mesaj = null;
@@ -1358,12 +1398,28 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             ? 'Hedef yerini yaz.'
                             : null,
                       ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _yukleniyor || _konumAliniyor
+                              ? null
+                              : _haritadanHedefSec,
+                          icon: const Icon(Icons.map_outlined),
+                          label: Text(
+                            _hedefKoordinati == null
+                                ? 'Haritadan hedef seç'
+                                : 'Haritadan seçilen hedefi değiştir',
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: _yukleniyor || _konumAliniyor
                               ? null
+                              
                               : _rotaAra,
                           icon: const Icon(Icons.route),
                           label: Text(_yukleniyor ? 'Aranıyor…' : 'Rota bul'),
