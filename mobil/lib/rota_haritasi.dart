@@ -586,9 +586,11 @@ class HaritadanKonumSecEkrani extends StatefulWidget {
   const HaritadanKonumSecEkrani({
     super.key,
     this.baslangicMerkezi,
+    this.baslik = 'Haritadan hedef seç',
   });
 
   final LatLng? baslangicMerkezi;
+  final String baslik;
 
   @override
   State<HaritadanKonumSecEkrani> createState() =>
@@ -617,13 +619,13 @@ class _HaritadanKonumSecEkraniState extends State<HaritadanKonumSecEkrani> {
         widget.baslangicMerkezi ?? const LatLng(38.3489, 38.3095);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Haritadan hedef seç')),
+      appBar: AppBar(title: Text(widget.baslik)),
       body: Column(
         children: [
           const Padding(
             padding: EdgeInsets.all(12),
             child: Text(
-              'Gitmek istediğin yere haritada dokun, sonra alttan onayla.',
+              'Haritada bir noktaya dokun, sonra alttan onayla.',
             ),
           ),
           Expanded(

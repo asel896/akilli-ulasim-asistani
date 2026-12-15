@@ -57,6 +57,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   bool _yukleniyor = false;
   bool _konumAliniyor = false;
   Map<String, double>? _cihazKonumu;
+  Map<String, double>? _baslangicKoordinati;
   Map<String, double>? _hedefKoordinati;
   double? _konumDogrulugu;
   DateTime? _konumAlinmaZamani;
@@ -75,6 +76,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
     setState(() {
       if (baslangic) {
+        _baslangicKoordinati = null;
         _basSecim = Map<String, dynamic>.from(aday);
         _baslangic.text = aday['ad'].toString();
       } else {
@@ -516,6 +518,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
       if (_cihazKonumu != null) _baslangic.clear();
 
       _cihazKonumu = null;
+      _baslangicKoordinati = null;
       _basSecim = null;
       _konumDogrulugu = null;
       _konumAlinmaZamani = null;
@@ -663,6 +666,47 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
   }
 
+
+Future<void> _haritadanBaslangicSec() async {
+    if (_yukleniyor || _konumAliniyor) return;
+
+    FocusScope.of(context).unfocus();
+
+    final merkez = _cihazKonumu != null
+        ? LatLng(_cihazKonumu!['enlem']!, _cihazKonumu!['boylam']!)
+        : _baslangicKoordinati != null
+        ? LatLng(
+            _baslangicKoordinati!['enlem']!,
+            _baslangicKoordinati!['boylam']!,
+          )
+        : null;
+
+    final secilen = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute<LatLng>(
+        builder: (_) => HaritadanKonumSecEkrani(
+          baslangicMerkezi: merkez,
+          baslik: 'Haritadan başlangıç seç',
+        ),
+      ),
+    );
+
+    if (!mounted || secilen == null) return;
+
+    setState(() {
+      _cihazKonumu = null;
+      _konumDogrulugu = null;
+      _konumAlinmaZamani = null;
+      _basSecim = null;
+      _baslangicKoordinati = {
+        'enlem': secilen.latitude,
+        'boylam': secilen.longitude,
+      };
+      _baslangic.text = 'Haritadan seçilen başlangıç';
+      _sonuc = null;
+      _mesaj = null;
+    });
+  }
+
 Future<void> _haritadanHedefSec() async {
     if (_yukleniyor || _konumAliniyor) return;
 
@@ -698,6 +742,41 @@ Future<void> _haritadanHedefSec() async {
     _baslangic.dispose();
     _hedef.dispose();
     super.dispose();
+  }
+
+  void _yerDegistir() {
+    if (_yukleniyor || _konumAliniyor) return;
+
+    FocusScope.of(context).unfocus();
+
+    final eskiBasMetin = _baslangic.text;
+    final eskiHedefMetin = _hedef.text;
+    final eskiBasSecim = _basSecim;
+    final eskiHedefSecim = _hedefSecim;
+    final eskiBasKoord = _cihazKonumu != null
+        ? Map<String, double>.from(_cihazKonumu!)
+        : _baslangicKoordinati;
+    final eskiHedefKoord = _hedefKoordinati;
+
+    setState(() {
+      _cihazKonumu = null;
+      _konumDogrulugu = null;
+      _konumAlinmaZamani = null;
+
+      _baslangic.text = eskiHedefMetin;
+      _hedef.text = eskiBasMetin.trim().isEmpty && eskiBasKoord != null
+          ? 'Mevcut konumum'
+          : eskiBasMetin;
+
+      _basSecim = eskiHedefSecim;
+      _hedefSecim = eskiBasSecim;
+
+      _baslangicKoordinati = eskiHedefKoord;
+      _hedefKoordinati = eskiBasKoord;
+
+      _sonuc = null;
+      _mesaj = null;
+    });
   }
 
   Future<void> _rotaAra() async {
@@ -742,6 +821,10 @@ Future<void> _haritadanHedefSec() async {
         : Map<String, double>.from(_cihazKonumu!);
 
     final konumDogrulugu = _konumDogrulugu;
+
+    final baslangicKoordinati = _baslangicKoordinati == null
+        ? null
+        : Map<String, double>.from(_baslangicKoordinati!);
 
     final hedefKoordinati = _hedefKoordinati == null
         ? null
@@ -815,7 +898,10 @@ Future<void> _haritadanHedefSec() async {
                   'baslangic_koordinati': cihazKonumu,
                   'baslangic_dogruluk_metre': konumDogrulugu,
                 },
-                if (cihazKonumu == null) 'baslangic_metni': basAd,
+                if (cihazKonumu == null && baslangicKoordinati != null)
+                  'baslangic_koordinati': baslangicKoordinati,
+                if (cihazKonumu == null && baslangicKoordinati == null)
+                  'baslangic_metni': basAd,
                 if (hedefKoordinati != null)
                   'hedef_koordinati': hedefKoordinati,
                 if (hedefKoordinati == null) 'hedef_metni': hedefAd,
@@ -1358,6 +1444,7 @@ Future<void> _haritadanHedefSec() async {
                         istemciOlustur: widget.istemciOlustur,
                         enabled: !_yukleniyor && !_konumAliniyor,
                         onChanged: (_) {
+                          _baslangicKoordinati = null;
                           if (_cihazKonumu != null) {
                             _konumuBirak(metniTemizle: false);
                           }
@@ -1375,6 +1462,32 @@ Future<void> _haritadanHedefSec() async {
                       ),
                       const SizedBox(height: 8),
                       _konumKontrolleri(),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _yukleniyor || _konumAliniyor
+                              ? null
+                              : _haritadanBaslangicSec,
+                          icon: const Icon(Icons.map_outlined),
+                          label: Text(
+                            _baslangicKoordinati == null
+                                ? 'Haritadan başlangıç seç'
+                                : 'Haritadan seçilen başlangıcı değiştir',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.center,
+                        child: TextButton.icon(
+                          onPressed: _yukleniyor || _konumAliniyor
+                              ? null
+                              : _yerDegistir,
+                          icon: const Icon(Icons.swap_vert),
+                          label: const Text('Başlangıç ve hedefi değiştir'),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       KonumAramaAlani(
                         key: const ValueKey('hedef-arama'),
