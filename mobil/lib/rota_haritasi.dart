@@ -357,6 +357,16 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
     }
   }
 
+  void _yakinlastir(double fark) {
+    if (!_haritaHazir) {
+      return;
+    }
+
+    final kamera = _kontrol.camera;
+    final yeniZoom = (kamera.zoom + fark).clamp(5.0, 19.0).toDouble();
+    _kontrol.move(kamera.center, yeniZoom);
+  }
+  
   @override
   void dispose() {
     _istemci.close();
@@ -413,107 +423,140 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
                       'Bu rota için gösterilebilir koordinat bulunamadı.',
                     ),
                   )
-                : FlutterMap(
-                    mapController: _kontrol,
-                    options: MapOptions(
-                      crs: const _TekDunyaMercator(),
-                      initialCenter: _noktalar.first.nokta,
-                      initialZoom: 13,
-                      maxZoom: 19,
-                      onMapReady: () {
-                        _haritaHazir = true;
-
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) {
-                            _sigdir();
-                          }
-                        });
-                      },
-                    ),
+                : Stack(
                     children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'tr.akilliulasim.mobil',
-                        maxNativeZoom: 19,
-                        errorTileCallback: (tile, error, stackTrace) =>
-                            _karoHatasi(),
+                      FlutterMap(
+                        mapController: _kontrol,
+                        options: MapOptions(
+                          crs: const _TekDunyaMercator(),
+                          initialCenter: _noktalar.first.nokta,
+                          initialZoom: 13,
+                          minZoom: 5,
+                          maxZoom: 19,
+                          onMapReady: () {
+                            _haritaHazir = true;
+
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted) {
+                                _sigdir();
+                              }
+                            });
+                          },
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate:
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'tr.akilliulasim.mobil',
+                            maxNativeZoom: 19,
+                            errorTileCallback: (tile, error, stackTrace) =>
+                                _karoHatasi(),
+                          ),
+                          if (cihaz['kaynak'] == 'cihaz_konumu' &&
+                              cihazNoktasi != null)
+                            CircleLayer(
+                              circles: [
+                                CircleMarker(
+                                  point: cihazNoktasi,
+                                  radius: 400,
+                                  useRadiusInMeter: true,
+                                  color: const Color(0x123498DB),
+                                  borderColor: Colors.blue,
+                                  borderStrokeWidth: 1,
+                                ),
+                              ],
+                            ),
+                          PolylineLayer(
+                            polylines: List<Polyline>.of(_cizgiler),
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              if (_canliKonum != null)
+                                Marker(
+                                  point: _canliKonum!,
+                                  width: 48,
+                                  height: 48,
+                                  child: const Tooltip(
+                                    message: 'Son takip konumu',
+                                    child: Icon(
+                                      Icons.my_location,
+                                      color: Colors.blue,
+                                      size: 36,
+                                    ),
+                                  ),
+                                ),
+                              for (final n in _noktalar)
+                                Marker(
+                                  point: n.nokta,
+                                  width: 48,
+                                  height: 48,
+                                  child: Tooltip(
+                                    message: n.ad,
+                                    child: IconButton(
+                                      onPressed: () => showDialog<void>(
+                                        context: context,
+                                        builder: (dialogContext) => AlertDialog(
+                                          title: Text(n.ad),
+                                          content: Text(
+                                            '${n.nokta.latitude.toStringAsFixed(6)}, '
+                                            '${n.nokta.longitude.toStringAsFixed(6)}',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dialogContext),
+                                              child: const Text('Kapat'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      icon: Icon(
+                                        n.simge,
+                                        color: n.renk,
+                                        size: 34,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          RichAttributionWidget(
+                            attributions: [
+                              TextSourceAttribution(
+                                'OpenStreetMap contributors',
+                                onTap: () async {
+                                  await launchUrl(
+                                    Uri.parse(
+                                      'https://www.openstreetmap.org/copyright',
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      if (cihaz['kaynak'] == 'cihaz_konumu' &&
-                          cihazNoktasi != null)
-                        CircleLayer(
-                          circles: [
-                            CircleMarker(
-                              point: cihazNoktasi,
-                              radius: 400,
-                              useRadiusInMeter: true,
-                              color: const Color(0x123498DB),
-                              borderColor: Colors.blue,
-                              borderStrokeWidth: 1,
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FloatingActionButton.small(
+                              heroTag: 'rota-harita-arti',
+                              tooltip: 'Yakınlaştır',
+                              onPressed: () => _yakinlastir(1),
+                              child: const Icon(Icons.add),
+                            ),
+                            const SizedBox(height: 8),
+                            FloatingActionButton.small(
+                              heroTag: 'rota-harita-eksi',
+                              tooltip: 'Uzaklaştır',
+                              onPressed: () => _yakinlastir(-1),
+                              child: const Icon(Icons.remove),
                             ),
                           ],
                         ),
-                      PolylineLayer(polylines: List<Polyline>.of(_cizgiler)),
-                      MarkerLayer(
-                        markers: [
-                          if (_canliKonum != null)
-                            Marker(
-                              point: _canliKonum!,
-                              width: 48,
-                              height: 48,
-                              child: const Tooltip(
-                                message: 'Son takip konumu',
-                                child: Icon(
-                                  Icons.my_location,
-                                  color: Colors.blue,
-                                  size: 36,
-                                ),
-                              ),
-                            ),
-                          for (final n in _noktalar)
-                            Marker(
-                              point: n.nokta,
-                              width: 48,
-                              height: 48,
-                              child: Tooltip(
-                                message: n.ad,
-                                child: IconButton(
-                                  onPressed: () => showDialog<void>(
-                                    context: context,
-                                    builder: (dialogContext) => AlertDialog(
-                                      title: Text(n.ad),
-                                      content: Text(
-                                        '${n.nokta.latitude.toStringAsFixed(6)}, '
-                                        '${n.nokta.longitude.toStringAsFixed(6)}',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(dialogContext),
-                                          child: const Text('Kapat'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  icon: Icon(n.simge, color: n.renk, size: 34),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      RichAttributionWidget(
-                        attributions: [
-                          TextSourceAttribution(
-                            'OpenStreetMap contributors',
-                            onTap: () async {
-                              await launchUrl(
-                                Uri.parse(
-                                  'https://www.openstreetmap.org/copyright',
-                                ),
-                              );
-                            },
-                          ),
-                        ],
                       ),
                     ],
                   ),
@@ -580,7 +623,6 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
     );
   }
 }
-
 
 class HaritadanKonumSecEkrani extends StatefulWidget {
   const HaritadanKonumSecEkrani({
