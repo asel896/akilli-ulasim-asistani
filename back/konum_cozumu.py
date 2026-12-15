@@ -12,7 +12,7 @@ from geocoding import (
     adres_adaylarini_bul,
     GeocodingError,
 )
-from yer_aramasi import yer_ara, resmi_yer_ara
+from yer_aramasi import yer_ara, resmi_yer_ara, yer_getir, harita_arama_bilgisi
 from harita_katalogu import (
     harita_adaylarini_kaydet,
     harita_yerini_getir,
@@ -45,8 +45,53 @@ def _bos(yer, tercih):
 
 
 def _duraklar(yer):
-    return [
-        {
+    satirlar = list(durak_ara(yer))
+    alternatif = False
+
+    if not satirlar:
+        bilgi = harita_arama_bilgisi(yer)
+
+        kampus = set(
+            metni_normalize_et(
+                bilgi.get("asil_ad", "")
+            ).split()
+        ) & {"yerleskesi", "kampusu"}
+
+        if kampus:
+            return []
+
+        for ad in bilgi.get("adlar", []):
+            satirlar.extend(durak_ara(ad))
+
+        if satirlar and bilgi.get("ust_yer"):
+            from geocoding import _ust_yer_alani
+            from shapely.geometry import Point
+            import time
+
+            alanlar = _ust_yer_alani(
+                bilgi["ust_yer"],
+                int(time.monotonic() // 300),
+            )
+
+            satirlar = [
+                r
+                for r in satirlar
+                if r[2] is not None
+                and r[3] is not None
+                and any(
+                    alan.covers(Point(
+                        float(r[3]), float(r[2])
+                    ))
+                    for alan in alanlar
+                )
+            ]
+
+        alternatif = bool(satirlar)
+
+    bulunan = {}
+
+    for kod, ad, enlem, boylam in satirlar:
+        kayit = {
             "durak_kodu": str(kod),
             "durak_adi": ad,
             "enlem": (
@@ -60,8 +105,16 @@ def _duraklar(yer):
                 else None
             ),
         }
-        for kod, ad, enlem, boylam in durak_ara(yer)
-    ]
+
+        if alternatif:
+            kayit["eslesme_turu"] = (
+                "katalog_durak_onerisi"
+            )
+
+        bulunan.setdefault(str(kod), kayit)
+
+    return list(bulunan.values())
+
 
 
 def _secim(yer, tercih, adaylar, duraklar):
@@ -149,7 +202,23 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
             nokta = harita_yerini_getir(yer_id)
 
             if nokta is None:
-                return eski_cozum(yer, tercih, yer_id)
+                sonuc, hata = eski_cozum(yer, tercih, yer_id)
+
+                if sonuc.get("cozum_turu") == "konum_dogrulanamadi":
+                    kayit = yer_getir(yer_id)
+
+                    if kayit is not None:
+                        adaylar = adres_adaylarini_bul(kayit["ad"])
+
+                        if adaylar:
+                            return _secim(
+                                yer,
+                                tercih,
+                                harita_adaylarini_kaydet(adaylar),
+                                [],
+                            )
+
+                return sonuc, hata
 
             if not nokta["guncel"]:
                 adaylar = adres_adaylarini_bul(nokta["ad"])

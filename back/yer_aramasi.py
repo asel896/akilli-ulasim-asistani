@@ -186,6 +186,7 @@ class YerIndeksi:
     def __init__(self, satirlar):
         self.yerler = {}
         self.adlar = defaultdict(set)
+        self.ozgun_adlar = defaultdict(set)
         self.bosluksuz_adlar = defaultdict(set)
 
         for yer_id, ad, tur, enlem, boylam, eslesen in satirlar:
@@ -201,6 +202,7 @@ class YerIndeksi:
 
             if norm:
                 self.adlar[norm].add(yer_id)
+                self.ozgun_adlar[yer_id].add(str(eslesen))
                 ham_ad = re.sub(
                     r"['\u2019\u02bc`\u00b4]\w*",
                     "",
@@ -918,3 +920,114 @@ def resmi_yer_ara(sorgu):
         )
 
         return None
+
+
+def harita_arama_bilgisi(adres):
+    """Katalog adlarini verir; manuel koordinatlari kullanmaz."""
+    ilk = str(adres or '').split(',')[0].strip()
+    q = yer_metni(ilk)
+
+    if not q:
+        return {}
+
+    try:
+        indeks = indeksi_yukle()
+        kimlikler = indeks.adlar.get(q, set())
+
+        if not kimlikler:
+            return {}
+
+        kanonikler = {
+            yer_metni(indeks.yerler[i]['ad'])
+            for i in kimlikler
+        }
+
+        if len(kanonikler) != 1:
+            return {}
+
+        kanonik = next(iter(kanonikler))
+        asil_ad = indeks.yerler[
+            next(iter(kimlikler))
+        ]['ad']
+
+        adlar = set()
+
+        for i in kimlikler:
+            adlar.update(
+                indeks.ozgun_adlar.get(i, ())
+            )
+
+        if yer_metni(asil_ad).startswith('malatya '):
+            adlar.add(asil_ad.split(' ', 1)[1])
+
+        izinli = []
+
+        for ad in adlar:
+            norm = yer_metni(ad)
+            eslesen_idler = indeks.adlar.get(
+                norm, set()
+            )
+
+            if eslesen_idler and {
+                yer_metni(indeks.yerler[i]['ad'])
+                for i in eslesen_idler
+            } != {kanonik}:
+                continue
+
+            if norm in {
+                'kampusu', 'belediyesi', 'yurdu',
+                'universitesi', 'istasyon', 'orduzu',
+            }:
+                continue
+
+            if (
+                'akademi' in kanonik.split()
+                and 'akademi' not in norm.split()
+            ):
+                continue
+
+            izinli.append(ad)
+
+        if set(kanonik.split()) & {
+            'yerleskesi', 'kampusu',
+        }:
+            parcalar = asil_ad.split()
+            for i, kelime in enumerate(parcalar):
+                if yer_metni(kelime) == 'universitesi':
+                    izinli.append(
+                        ' '.join(parcalar[:i + 1])
+                    )
+                    break
+
+        izinli = list(dict.fromkeys(izinli))
+        izinli.sort(
+            key=lambda ad: (
+                len(ad.split()), len(ad), ad,
+            )
+        )
+
+        ust_yer = None
+
+        if (
+            'fakultesi' in kanonik.split()
+            and 'universitesi' in kanonik.split()
+        ):
+            parcalar = asil_ad.split()
+            for i, kelime in enumerate(parcalar):
+                if yer_metni(kelime) == 'universitesi':
+                    ust_yer = ' '.join(
+                        parcalar[:i + 1]
+                    )
+                    break
+
+        return {
+            'asil_ad': asil_ad,
+            'adlar': izinli[:6],
+            'ust_yer': ust_yer,
+        }
+
+    except Exception:
+        _log.exception(
+            'Harita aramasi icin katalog adlari okunamadi.'
+        )
+        return {}

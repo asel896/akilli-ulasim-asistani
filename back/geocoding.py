@@ -44,6 +44,15 @@ def adresi_malatya_ile_tamamla(adres):
 
 
 _ESDEGERLER = {
+    "hospital": "hastanesi",
+    "fak": "fakultesi",
+    "fakulte": "fakultesi",
+    "cami": "camii",
+    "camisi": "camii",
+    "valiligi": "valilik",
+    "adliyesi": "adliye",
+    "gar": "gari",
+    "otogar": "otogari",
     "belediye": "belediyesi",
     "yurt": "yurdu",
     "yurd": "yurdu",
@@ -72,14 +81,26 @@ _KURUM_TURLERI = {
     "belediyesi", "hastanesi", "universitesi",
     "fakultesi", "yurdu", "otel", "avm",
     "parki", "bahcesi", "turbesi", "kulliyesi",
+    "fuar", "otogari", "gari", "adliye", "valilik",
 }
 
 
 def _ad_metni(metin):
-    return " ".join(
+    metin = _temizle(metin).replace("alisveris merkezi", "avm")
+    metin = re.sub(r"\badalet\s+sarayi\b", "adliye", metin)
+    metin = " ".join(
         _ESDEGERLER.get(k, k)
-        for k in _temizle(metin).split()
+        for k in metin.split()
     )
+
+    if "gari" in metin.split():
+        metin = " ".join(
+            k for k in metin.split()
+            if k != "tren"
+        )
+
+    return metin
+
 
 
 def _cekirdek(metin):
@@ -99,38 +120,41 @@ def _cekirdek(metin):
     return " ".join(kelimeler)
 
 
-def _sorgular(adres):
+def _sorgular(adres, bilgi=None):
     ilk = adresi_malatya_ile_tamamla(adres)
     parcalar = [
         p.strip()
         for p in adres.split(",")
         if p.strip()
     ]
-
-    ilk_ad = parcalar[0]
-    baglam = parcalar[1:]
-    sayili = _temizle(adres)
+    ilk_ad, baglam = parcalar[0], parcalar[1:]
 
     sorgular = [{"q": ilk}]
+    norm = _ad_metni(ilk_ad)
 
-    if re.search(r"\d", sayili):
+    if norm != _temizle(ilk_ad):
         sorgular.append({
-            "q": adresi_malatya_ile_tamamla(sayili),
+            "q": adresi_malatya_ile_tamamla(
+                ", ".join([norm] + baglam)
+            ),
         })
 
-    alan = (
-        "street"
-        if re.search(
-            r"\b(cadde|caddesi|cad|cd|sokak|sokagi|sok|sk)\b",
-            _temizle(ilk_ad),
-        )
-        else "amenity"
-    )
+    for ad in (bilgi or {}).get("adlar", []):
+        sorgular.append({
+            "q": adresi_malatya_ile_tamamla(
+                ", ".join([ad] + baglam)
+            ),
+        })
+
+    alan = "street" if re.search(
+        r"\b(cadde|caddesi|cad|cd|sokak|sokagi|sok|sk)\b",
+        _temizle(ilk_ad),
+    ) else "amenity"
 
     sorgular.append({
         alan: ilk_ad,
         "state": "Malatya",
-        "country": "Türkiye",
+        "country": "T\xfcrkiye",
     })
 
     kok = _cekirdek(ilk_ad)
@@ -141,11 +165,10 @@ def _sorgular(adres):
                 ", ".join([kok] + baglam)
             ),
         })
-
         sorgular.append({
             "amenity": kok,
             "state": "Malatya",
-            "country": "Türkiye",
+            "country": "T\xfcrkiye",
         })
 
     sorgular.append({
@@ -156,61 +179,46 @@ def _sorgular(adres):
     gorulen = set()
 
     for sorgu in sorgular:
-        anahtar = tuple(sorted(sorgu.items()))
+        anahtar = tuple(sorted(
+            (k, _temizle(v))
+            for k, v in sorgu.items()
+        ))
 
         if anahtar not in gorulen:
             gorulen.add(anahtar)
             yield sorgu
 
 
-def _http_ara(parametreler):
-    global _last_request_at
 
-    with _request_lock:
-        bekle = 1.1 - (
-            time.monotonic() - _last_request_at
+def _http_ara(parametreler, son_zaman=None):
+    from nominatim_istemcisi import ara, NominatimHatasi
+
+    try:
+        return ara(
+            NOMINATIM_URL,
+            {
+                **parametreler,
+                "format": "jsonv2",
+                "limit": 8,
+                "countrycodes": "tr",
+                "addressdetails": 1,
+                "namedetails": 1,
+                "polygon_geojson": 1,
+                "accept-language": "tr",
+            },
+            (
+                "AkilliUlasimAsistani/1.3 "
+                "(https://github.com/asel896/akilli-ulasim-asistani)"
+            ),
+            son_zaman,
         )
 
-        if bekle > 0:
-            time.sleep(bekle)
-
-        try:
-            cevap = requests.get(
-                NOMINATIM_URL,
-                params={
-                    **parametreler,
-                    "format": "jsonv2",
-                    "limit": 8,
-                    "countrycodes": "tr",
-                    "addressdetails": 1,
-                    "namedetails": 1,
-                    "polygon_geojson": 1,
-                    "accept-language": "tr",
-                },
-                headers={"User-Agent": USER_AGENT},
-                timeout=(3, 5),
-            )
-
-            cevap.raise_for_status()
-            veri = cevap.json()
-
-            if not isinstance(veri, list):
-                raise ValueError("Liste bekleniyordu.")
-
-            return veri
-
-        except (
-            requests.RequestException,
-            ValueError,
-        ) as hata:
-            raise GeocodingError(
-                "Harita arama servisine ulaşılamadı "
-                "veya geçersiz yanıt alındı."
-            ) from hata
-
-        finally:
-            _last_request_at = time.monotonic()
-
+    except NominatimHatasi as sebep:
+        hata = GeocodingError(str(sebep))
+        hata.tur = sebep.tur
+        hata.http_durumu = sebep.http_durumu
+        hata.yeniden_deneme_saniye = sebep.yeniden_deneme_saniye
+        raise hata from sebep
 
 def _uygun_sonuc(sonuc):
     if not isinstance(sonuc, dict):
@@ -355,7 +363,311 @@ def _sirali_altkume(aranan, aday):
     )
 
 
-def _ad_uyumu(adres, aday):
+
+def _tur_uygun(adres, aday):
+    aranan = set(
+        _ad_metni(adres.split(',')[0]).split()
+    )
+
+    asil_ad = str(
+        aday.get('name')
+        or str(aday.get('display_name', '')).split(',')[0]
+    )
+    bulunan = set(_ad_metni(asil_ad).split())
+
+    if (
+        ('kiz' in aranan and 'erkek' in bulunan)
+        or ('erkek' in aranan and 'kiz' in bulunan)
+    ):
+        return False
+
+    aranan_sayilar = re.findall(
+        r'\d+',
+        _ad_metni(adres.split(',')[0]),
+    )
+    bulunan_sayilar = re.findall(
+        r'\d+',
+        _ad_metni(asil_ad),
+    )
+
+    if (
+        aranan_sayilar
+        and bulunan_sayilar
+        and aranan_sayilar != bulunan_sayilar
+    ):
+        return False
+
+    tur = aday.get('type')
+    kategori = aday.get('category') or aday.get('class')
+
+    if {'tip', 'merkezi'} <= aranan:
+        aranan.add('hastanesi')
+
+    kurum = bool(aranan & _KURUM_TURLERI)
+
+    if kurum and kategori in {
+        'highway', 'public_transport'
+    }:
+        return False
+
+    alt_yapilar = {
+        'camii', 'eczane', 'otoparki', 'otopark',
+        'kantin', 'kafeterya', 'yemekhane', 'restoran',
+        'lojmani', 'lojmanlari', 'girisi',
+        'hastanesi', 'fakultesi', 'yurdu', 'okulu', 'oteli',
+    }
+
+    if kurum and (bulunan - aranan) & alt_yapilar:
+        return False
+
+    etiketler = {
+        'hospital': {'hastanesi'},
+        'place_of_worship': {
+            'camii', 'kilisesi', 'cami', 'kilise',
+        },
+        'pharmacy': {'eczane', 'eczanesi'},
+        'parking': {'otopark', 'otoparki'},
+        'restaurant': {'restoran', 'lokantasi'},
+        'cafe': {'kafe', 'kafeterya'},
+        'dormitory': {'yurdu'},
+        'bus_station': {
+            'otogar', 'otogari', 'terminal', 'terminali',
+        },
+        'train_station': {
+            'gar', 'gari', 'istasyon', 'istasyonu',
+        },
+    }
+
+    if (
+        kurum
+        and tur in etiketler
+        and not aranan & etiketler[tur]
+    ):
+        return False
+
+    if 'fakultesi' in aranan and (
+        'salonu' in bulunan
+        or 'rektorlugu' in bulunan
+    ):
+        return False
+
+    if (
+        'universitesi' in aranan
+        and 'fakultesi' not in aranan
+        and 'fakultesi' in bulunan
+    ):
+        return False
+
+    return True
+
+
+@lru_cache(maxsize=128)
+def _ust_yer_alani(ad, zaman_dilimi):
+    from shapely.geometry import shape
+    from shapely.errors import GEOSException
+
+    adaylar = _adaylar_cached(ad, zaman_dilimi)
+    alanlar = []
+
+    for aday in adaylar:
+        geo = aday.get('alan_geojson')
+
+        if (
+            not isinstance(geo, dict)
+            or geo.get('type')
+            not in {'Polygon', 'MultiPolygon'}
+        ):
+            continue
+
+        try:
+            alan = shape(geo)
+            if not alan.is_empty and alan.is_valid:
+                alanlar.append(alan)
+        except (
+            TypeError, ValueError, KeyError, GEOSException,
+        ):
+            continue
+
+    return alanlar
+
+
+def _katalog_uyumu(adres, aday, bilgi):
+    if not bilgi:
+        return None
+
+    aranan = _ad_metni(adres.split(',')[0])
+    kimlik_ad = _ad_metni(
+        bilgi.get('asil_ad', adres)
+    )
+    ust_yer = bilgi.get('ust_yer')
+
+    blok = False
+    eslesti = False
+    eslesen_alias = ''
+
+    for ad in _aday_adlari(aday):
+        temiz = _ad_metni(ad)
+
+        for alternatif in bilgi.get('adlar', []):
+            alias = _ad_metni(alternatif)
+
+            if not alias:
+                continue
+
+            if (
+                re.findall(r'\d+', aranan)
+                and re.findall(r'\d+', aranan)
+                != re.findall(r'\d+', temiz)
+            ):
+                continue
+
+            fazlalik = (
+                set(temiz.split()) - set(alias.split())
+            )
+
+            tam = temiz == alias or (
+                _sirali_altkume(
+                    alias.split(), temiz.split()
+                )
+                and fazlalik <= (
+                    {'malatya', 'ozel'}
+                    | set(kimlik_ad.split())
+                )
+            )
+
+            ek = (
+                temiz[len(alias):].strip()
+                if temiz.startswith(alias + ' ')
+                else ''
+            )
+
+            blok_eki = bool(ek) and all(
+                k in {
+                    'blok', 'binasi', 'bina',
+                    'a', 'b', 'c', 'd', 'e',
+                }
+                or k.isdigit()
+                for k in ek.split()
+            )
+
+            if tam or blok_eki:
+                eslesti = True
+                blok = blok_eki
+                eslesen_alias = alias
+                break
+
+        if eslesti:
+            break
+
+    if not eslesti:
+        return None
+
+    alan_dogrulandi = False
+
+    if ust_yer:
+        from shapely.geometry import Point
+
+        try:
+            nokta = Point(
+                float(aday['lon']),
+                float(aday['lat']),
+            )
+        except (KeyError, TypeError, ValueError):
+            return None
+
+        alanlar = _ust_yer_alani(
+            ust_yer,
+            int(time.monotonic() // 300),
+        )
+
+        if not any(
+            alan.covers(nokta)
+            for alan in alanlar
+        ):
+            return None
+
+        alan_dogrulandi = True
+
+    kampus = bool(
+        set(kimlik_ad.split())
+        & {'yerleskesi', 'kampusu'}
+    )
+    adres_detayi = aday.get('address') or {}
+
+    if kampus:
+        kelimeler = kimlik_ad.split()
+        bas = (
+            kelimeler.index('universitesi') + 1
+            if 'universitesi' in kelimeler
+            else 0
+        )
+        son = next(
+            (
+                i
+                for i in range(bas, len(kelimeler))
+                if kelimeler[i]
+                in {'yerleskesi', 'kampusu'}
+            ),
+            bas,
+        )
+
+        ilceler = {
+            ' '.join(kelimeler[bas:son])
+        } - {''}
+
+        idari_adlar = {
+            _ad_metni(str(adres_detayi.get(k, '')))
+            for k in (
+                'town', 'county',
+                'city_district', 'city',
+            )
+        }
+
+        if (
+            not ilceler
+            or not ilceler <= idari_adlar
+        ):
+            return None
+
+        geo = aday.get('geojson')
+
+        if (
+            not isinstance(geo, dict)
+            or geo.get('type')
+            not in {'Polygon', 'MultiPolygon'}
+        ):
+            return None
+
+    genel = {
+        'adliye', 'adalet', 'sarayi', 'valilik',
+        'otogari', 'gari', 'tren', 'fuar', 'alani',
+        'hastanesi', 'dis', 'sagligi', 'agiz',
+    }
+
+    zayif_alias = (
+        set(eslesen_alias.split()) <= genel
+    )
+
+    if zayif_alias and not alan_dogrulandi:
+        merkez = {
+            _ad_metni(str(adres_detayi.get(k, '')))
+            for k in ('city', 'town', 'county')
+        }
+
+        if not merkez & {
+            'malatya', 'battalgazi', 'yesilyurt',
+        }:
+            return None
+
+    if blok or kampus or zayif_alias:
+        return 'katalog_onerisi'
+
+    return 'katalog_alternatifi'
+
+
+def _ad_uyumu(adres, aday, bilgi=None):
+    if not _tur_uygun(adres, aday):
+        return None
     aranan = _ad_metni(adres.split(",")[0])
 
     if not aranan:
@@ -414,7 +726,7 @@ def _ad_uyumu(adres, aday):
         ) is not None:
             return "benzer"
 
-    return None
+    return _katalog_uyumu(adres, aday, bilgi)
 
 
 def _ad_eslesiyor(adres, aday):
@@ -454,30 +766,53 @@ def _baglam_eslesiyor(adres, aday):
 
 @lru_cache(maxsize=256)
 def _adaylar_cached(adres, zaman_dilimi):
-    baslama = time.monotonic()
+    from yer_aramasi import harita_arama_bilgisi
 
-    for sorgu in _sorgular(adres):
-        if time.monotonic() - baslama >= 12:
-            raise GeocodingError(
-                "Harita araması zamanında "
-                "tamamlanamadı. Yeniden dene."
+    bilgi = harita_arama_bilgisi(adres)
+    son_zaman = time.monotonic() + 20
+    son_hata = None
+
+    for sorgu in _sorgular(adres, bilgi):
+        try:
+            adaylar = _http_ara(sorgu, son_zaman)
+
+        except GeocodingError as hata:
+            tur = getattr(hata, "tur", None)
+            http = getattr(hata, "http_durumu", None)
+            bekle = (
+                getattr(hata, "yeniden_deneme_saniye", None)
+                or 0
             )
+
+            if (
+                tur not in {
+                    "zaman_asimi",
+                    "baglanti_hatasi",
+                    "http_hatasi",
+                }
+                or (
+                    tur == "http_hatasi"
+                    and http not in {408, 500, 502, 503, 504}
+                )
+                or bekle > 0
+            ):
+                raise
+
+            son_hata = hata
+            continue
 
         bulunan = {}
 
-        for aday in _http_ara(sorgu):
+        for aday in adaylar:
             uygun = _uygun_sonuc(aday)
 
             if (
                 uygun is None
-                or not _baglam_eslesiyor(
-                    adres,
-                    aday,
-                )
+                or not _baglam_eslesiyor(adres, aday)
             ):
                 continue
 
-            uyum = _ad_uyumu(adres, aday)
+            uyum = _ad_uyumu(adres, aday, bilgi)
 
             if uyum is None:
                 continue
@@ -495,6 +830,9 @@ def _adaylar_cached(adres, zaman_dilimi):
 
         if bulunan:
             return tuple(bulunan.values())
+
+    if son_hata is not None:
+        raise son_hata
 
     return ()
 
@@ -524,7 +862,7 @@ def _geocode_cached(adres):
     if (
         len(adaylar) == 1
         and adaylar[0]["eslesme_turu"]
-        in {"tam", "eksik_ad"}
+        in {"tam", "eksik_ad", "katalog_alternatifi"}
     ):
         return adaylar[0]
 

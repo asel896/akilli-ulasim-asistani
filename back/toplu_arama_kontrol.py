@@ -293,5 +293,145 @@ def main():
         raise SystemExit(1)
 
 
+
+
+def harita_kaynaklarini_kontrol_et():
+    import json
+    import os
+    from datetime import datetime
+    from pathlib import Path
+
+    from db import baglanti_ac
+    from geocoding import (
+        adres_adaylarini_bul,
+        GeocodingError,
+    )
+    from yer_aramasi import resmi_yer_ara
+    from konum_cozumu import _duraklar
+
+    with baglanti_ac() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SET TRANSACTION READ ONLY")
+            cur.execute(
+                "SELECT yer_id, ad, kaynak "
+                "FROM public.yerler ORDER BY yer_id"
+            )
+            yerler = cur.fetchall()
+        conn.rollback()
+
+    onbellek = {}
+    sonuclar = []
+
+    for sira, (yer_id, ad, kaynak) in enumerate(yerler, 1):
+        anahtar = " ".join(ad.casefold().split())
+
+        if anahtar not in onbellek:
+            try:
+                resmi = resmi_yer_ara(ad)
+
+                adaylar = (
+                    [resmi]
+                    if resmi
+                    else adres_adaylarini_bul(ad)
+                )
+
+                duraklar = (
+                    []
+                    if adaylar
+                    else _duraklar(ad)
+                )
+
+                durum = (
+                    "resmi_kaynakta_bulundu" if resmi else
+                    "harita_adayi_bulundu" if adaylar else
+                    "durak_secimi_gerekli" if duraklar else
+                    "konum_dogrulanamadi"
+                )
+
+                onbellek[anahtar] = {
+                    "durum": durum,
+                    "adaylar": adaylar,
+                    "durak_onerileri": duraklar,
+                }
+
+            except GeocodingError as hata:
+                onbellek[anahtar] = {
+                    "durum": "servis_hatasi",
+                    "hata": str(hata),
+                }
+
+            except Exception as hata:
+                onbellek[anahtar] = {
+                    "durum": "teknik_hata",
+                    "hata_turu": type(hata).__name__,
+                    "hata": str(hata),
+                }
+
+        sonuc = {
+            "yer_id": yer_id,
+            "ad": ad,
+            "katalog_kaynagi": kaynak,
+            **onbellek[anahtar],
+        }
+        sonuclar.append(sonuc)
+
+        print(
+            f"{sira:02}/{len(yerler)} "
+            f"{ad}: {sonuc['durum']}",
+            flush=True,
+        )
+
+    ozet = {}
+
+    for r in sonuclar:
+        ozet[r["durum"]] = (
+            ozet.get(r["durum"], 0) + 1
+        )
+
+    klasor = (
+        Path(os.environ.get(
+            "LOCALAPPDATA", str(Path.home())
+        ))
+        / "akilli-ulasim-inceleme"
+    )
+    klasor.mkdir(parents=True, exist_ok=True)
+
+    dosya = klasor / (
+        "kaynak_kontrol_"
+        + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        + ".json"
+    )
+
+    dosya.write_text(
+        json.dumps(
+            {
+                "ozet": ozet,
+                "sonuclar": sonuclar,
+                "kapsam": (
+                    "Kaynak ve aday durak kontroludur. "
+                    "Saha dogrulugu, yurunebilirlik ve "
+                    "sefer uyumu olculmez."
+                ),
+            },
+            ensure_ascii=False,
+            indent=2,
+            default=str,
+        ),
+        encoding="utf-8",
+    )
+
+    print(json.dumps(
+        ozet,
+        ensure_ascii=False,
+        indent=2,
+    ))
+    print("Veritabani degistirilmedi.")
+    print("Rapor:", dosya)
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--kaynak' in sys.argv:
+        harita_kaynaklarini_kontrol_et()
+    else:
+        main()
