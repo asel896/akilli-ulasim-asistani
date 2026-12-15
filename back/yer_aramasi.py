@@ -12,6 +12,8 @@ from threading import Lock
 
 from durak_eslestirme import (
     benzerlik_maliyeti,
+    bosluksuz_anahtarlar,
+    ham_eslestirme_metni,
     eslestirme_metni,
     harf_uzakligi,
 )
@@ -28,6 +30,8 @@ YER_ESDEGERLERI = {
     "hast": "hastanesi",
     "hastane": "hastanesi",
     "yurt": "yurdu",
+    "yurd": "yurdu",
+    "yrd": "yurdu",
     "kampus": "kampusu",
     "yuksekokul": "yuksekokulu",
     "myo": "meslek yuksekokulu",
@@ -113,6 +117,7 @@ def _coklu_yazim_maliyeti(aranan, aday):
 
     return toplam
 
+
 def _genis_oneri_maliyeti(aranan, aday):
     a = aranan.split()
     b = aday.split()
@@ -174,12 +179,14 @@ def _genis_oneri_maliyeti(aranan, aday):
 
     return toplam
 
+
 class YerIndeksi:
     """satirlar: (yer_id, ad, tur, enlem, boylam, eslesen_ad) demetleri."""
 
     def __init__(self, satirlar):
         self.yerler = {}
         self.adlar = defaultdict(set)
+        self.bosluksuz_adlar = defaultdict(set)
 
         for yer_id, ad, tur, enlem, boylam, eslesen in satirlar:
             self.yerler[yer_id] = {
@@ -194,28 +201,60 @@ class YerIndeksi:
 
             if norm:
                 self.adlar[norm].add(yer_id)
+                ham_ad = re.sub(
+                    r"['\u2019\u02bc`\u00b4]\w*",
+                    "",
+                    str(eslesen or ""),
+                )
+                for anahtar in bosluksuz_anahtarlar(ham_ad):
+                    self.bosluksuz_adlar[anahtar].add((
+                        norm,
+                        tuple(re.findall(
+                            r"\d+",
+                            ham_eslestirme_metni(ham_ad),
+                        )),
+                    ))
 
-    def _asamalar(self, q):
+    def _asamalar(self, q, ozgun_sorgu=None):
         kelimeler = set(q.split())
         bosluksuz = q.replace(" ", "")
         sayilar = re.findall(r"\d+", q)
 
+        ham_sorgu = re.sub(
+            r"['\u2019\u02bc`\u00b4]\w*",
+            "",
+            str(ozgun_sorgu if ozgun_sorgu is not None else q),
+        )
+        ham_sayilar = tuple(re.findall(
+            r"\d+",
+            ham_eslestirme_metni(ham_sorgu),
+        ))
+
+        ham_eslesenler = set()
+
+        for anahtar in bosluksuz_anahtarlar(ham_sorgu):
+            for ad, ad_sayilari in self.bosluksuz_adlar.get(anahtar, ()):
+                if (
+                    ad_sayilari == ham_sayilar
+                    or re.findall(r"\d+", ad) == sayilar
+                ):
+                    ham_eslesenler.add(ad)
+
         aday_adlar = [
-            ad
-            for ad in self.adlar
+            ad for ad in self.adlar
             if re.findall(r"\d+", ad) == sayilar
+            or ad in ham_eslesenler
         ]
 
         yield "tam", [
-            ad
-            for ad in aday_adlar
+            ad for ad in aday_adlar
             if ad == q
         ]
 
         yield "bosluksuz", [
-            ad
-            for ad in aday_adlar
+            ad for ad in aday_adlar
             if ad.replace(" ", "") == bosluksuz
+            or ad in ham_eslesenler
         ]
 
         yield "tum_sozcuk", [
@@ -341,7 +380,7 @@ class YerIndeksi:
         if not q:
             return {"durum": "bos", "yerler": []}
 
-        for asama, adlar in self._asamalar(q):
+        for asama, adlar in self._asamalar(q, sorgu):
             bulunan = {}
 
             for ad in adlar:
@@ -512,3 +551,370 @@ def yer_koordinat_kaydi(yer):
         "yer_id": yer["yer_id"],
         "yer_turu": yer["tur"],
     }
+
+
+# Resmî yurt kayıtları yerel katalogdan ayrıdır.
+# Bu bölüm veritabanına kayıt eklemez veya mevcut kayıtları değiştirmez.
+_RESMI_YURT_LISTESI_URL = (
+    "https://kygm.gsb.gov.tr/Ajax/gettesis.aspx?il=malatya"
+)
+
+_RESMI_YURT_KOK = "https://kygm.gsb.gov.tr"
+
+_resmi_kilit = Lock()
+_resmi_onbellek = {}
+
+
+def _resmi_html(url):
+    """Resmî sayfaları altı saat boyunca bellekte önbelleğe alır."""
+    from urllib.request import Request, urlopen
+
+    with _resmi_kilit:
+        kayit = _resmi_onbellek.get(url)
+
+        if (
+            kayit
+            and time.monotonic() - kayit[0] < 21600
+        ):
+            return kayit[1]
+
+        istek = Request(
+            url,
+            headers={
+                "User-Agent": (
+                    "AkilliUlasimAsistani/1.2 "
+                    "(student project)"
+                ),
+            },
+        )
+
+        with urlopen(istek, timeout=6) as cevap:
+            html = cevap.read().decode("utf-8-sig")
+
+        if not html.strip():
+            raise ValueError(
+                "Resmî yurt kaynağı boş yanıt verdi."
+            )
+
+        # Başarısız istekler önbelleğe alınmaz.
+        _resmi_onbellek[url] = (
+            time.monotonic(),
+            html,
+        )
+
+        return html
+
+
+def _yurt_kimligi(ad):
+    """Yurt adını, özgün adını ve numaralarını koruyarak karşılaştırır."""
+    kelimeler = yer_metni(
+        str(ad).split(",")[0]
+    ).split()
+
+    if "yurdu" not in kelimeler:
+        return None
+
+    kimlik = tuple(
+        k
+        for k in kelimeler
+        if k not in {
+            "yurdu",
+            "ogrenci",
+            "kiz",
+            "erkek",
+            "kyk",
+        }
+    )
+
+    if not kimlik:
+        return None
+
+    return kimlik
+
+
+def _resmi_yurt_listesini_ayir(html):
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(
+        html,
+        "html.parser",
+    )
+
+    bulunan = {}
+
+    for kart in soup.select("div.col-md-6.border"):
+        baglanti = kart.find(
+            "a",
+            href=re.compile(r"tesispopac\("),
+        )
+
+        ad_alani = kart.select_one("span.style1")
+
+        if (
+            baglanti is None
+            or ad_alani is None
+        ):
+            continue
+
+        kimlik = re.search(
+            r"tesispopac\(['\"](\d+),malatya['\"]\)",
+            baglanti.get("href", ""),
+            re.I,
+        )
+
+        if kimlik is None:
+            continue
+
+        metin = kart.get_text(
+            " ",
+            strip=True,
+        )
+
+        tip = re.search(
+            r"Tipi\s*:\s*(.*?)\s*Telefon\s*:",
+            metin,
+            re.I,
+        )
+
+        adres = re.search(
+            r"Adres\s*:\s*(.+)",
+            metin,
+            re.I,
+        )
+
+        if tip is None or adres is None:
+            continue
+
+        bulunan[kimlik[1]] = {
+            "kimlik": kimlik[1],
+            "ad": ad_alani.get_text(
+                " ",
+                strip=True,
+            ),
+            "tip": yer_metni(tip[1]),
+            "adres": adres[1].strip(),
+        }
+
+    if not bulunan:
+        raise ValueError(
+            "Resmî yurt listesinin yapısı okunamadı."
+        )
+
+    return list(bulunan.values())
+
+
+def _resmi_yurt_noktasini_ayir(
+    html,
+    kayit,
+    url,
+):
+    from bs4 import BeautifulSoup
+    from math import isfinite
+    from urllib.parse import (
+        parse_qs,
+        urlparse,
+    )
+
+    soup = BeautifulSoup(
+        html,
+        "html.parser",
+    )
+
+    # Blokların ayrı koordinatları yerine tesisin ana kaydını okur.
+    detay = soup.find(
+        "table",
+        id="frmViewDetay",
+    )
+
+    if detay is None:
+        return None
+
+    baslik = detay.find("h5")
+
+    if baslik is None:
+        return None
+
+    detay_adi = yer_metni(
+        baslik.get_text(
+            " ",
+            strip=True,
+        )
+    )
+
+    if detay_adi != yer_metni(kayit["ad"]):
+        return None
+
+    for baglanti in detay.find_all(
+        "a",
+        href=True,
+    ):
+        adres = urlparse(baglanti["href"])
+
+        if (
+            adres.scheme != "https"
+            or adres.hostname not in {
+                "www.google.com",
+                "google.com",
+            }
+        ):
+            continue
+
+        if (
+            adres.path.rstrip("/")
+            != "/maps/search"
+        ):
+            continue
+
+        sorgu = parse_qs(
+            adres.query
+        ).get(
+            "query",
+            [""],
+        )[0]
+
+        parcalar = sorgu.split(",")
+
+        if len(parcalar) != 2:
+            continue
+
+        try:
+            lat, lon = map(
+                float,
+                parcalar,
+            )
+        except (
+            TypeError,
+            ValueError,
+            OverflowError,
+        ):
+            continue
+
+        if not (
+            isfinite(lat)
+            and isfinite(lon)
+            and 35 <= lat <= 43
+            and 25 <= lon <= 45
+        ):
+            continue
+
+        return {
+            "ad": kayit["ad"],
+            "enlem": lat,
+            "boylam": lon,
+            "bulunan_adres": kayit["adres"],
+            "kaynak": "GSB KYGM",
+            "kaynak_url": url,
+            "kaynak_kimligi": kayit["kimlik"],
+            "atif": (
+                "Gençlik ve Spor Bakanlığı, "
+                "Kredi ve Yurtlar Genel Müdürlüğü"
+            ),
+            "alan_geojson": None,
+            "yer_turu": "yurt",
+            "eslesme_turu": "resmi_yurt_kaydi",
+        }
+
+    return None
+
+
+def resmi_yer_ara(sorgu):
+    """Malatya yurtlarının kendi resmî ad, tür ve harita kaydını okur."""
+    kimlik = _yurt_kimligi(sorgu)
+
+    if kimlik is None:
+        return None
+
+    kelimeler = set(
+        yer_metni(
+            str(sorgu).split(",")[0]
+        ).split()
+    )
+
+    cinsiyet = kelimeler & {
+        "kiz",
+        "erkek",
+    }
+
+    if len(cinsiyet) > 1:
+        return None
+
+    try:
+        liste = _resmi_yurt_listesini_ayir(
+            _resmi_html(
+                _RESMI_YURT_LISTESI_URL
+            )
+        )
+
+        adaylar = []
+
+        for kayit in liste:
+            if (
+                _yurt_kimligi(kayit["ad"])
+                != kimlik
+            ):
+                continue
+
+            # "Kız/erkek" bilgisi ad karşılaştırmasından çıkarılsa da
+            # resmî kayıttaki türle ayrıca doğrulanır.
+            if (
+                cinsiyet
+                and not cinsiyet <= set(
+                    kayit["tip"].split()
+                )
+            ):
+                continue
+
+            tam_adres = (
+                " "
+                + yer_metni(kayit["adres"])
+                + " "
+            )
+
+            baglam = [
+                p.strip()
+                for p in str(sorgu).split(",")[1:]
+                if p.strip()
+            ]
+
+            if any(
+                yer_metni(p) not in {
+                    "turkiye",
+                    "turkey",
+                }
+                and (
+                    " " + yer_metni(p) + " "
+                    not in tam_adres
+                )
+                for p in baglam
+            ):
+                continue
+
+            adaylar.append(kayit)
+
+        # Birden fazla kayıtta rastgele koordinat seçilmez.
+        if len(adaylar) != 1:
+            return None
+
+        kayit = adaylar[0]
+
+        url = (
+            _RESMI_YURT_KOK
+            + "/ajax/tesispopup.aspx?id="
+            + kayit["kimlik"]
+            + "&il=malatya"
+        )
+
+        return _resmi_yurt_noktasini_ayir(
+            _resmi_html(url),
+            kayit,
+            url,
+        )
+
+    except Exception:
+        # Resmî kaynaktaki arıza mevcut Nominatim aramasını engellemez.
+        _log.exception(
+            "Resmî yurt kaynağı okunamadı; "
+            "harita araması kullanılacak."
+        )
+
+        return None

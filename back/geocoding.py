@@ -45,6 +45,9 @@ def adresi_malatya_ile_tamamla(adres):
 
 _ESDEGERLER = {
     "belediye": "belediyesi",
+    "yurt": "yurdu",
+    "yurd": "yurdu",
+    "yrd": "yurdu",
     "hastane": "hastanesi",
     "universite": "universitesi",
     "univ": "universitesi",
@@ -534,4 +537,17 @@ _geocode_cached.cache_clear = (
 
 
 def adresi_koordinata_cevir(adres):
+    if (
+        not isinstance(adres, str)
+        or not adres.strip()
+    ):
+        raise ValueError("Adres boş olamaz.")
+
+    from yer_aramasi import resmi_yer_ara
+
+    resmi = resmi_yer_ara(adres)
+
+    if resmi is not None:
+        return resmi
+
     return _geocode_cached(adres)

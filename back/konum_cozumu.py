@@ -12,7 +12,7 @@ from geocoding import (
     adres_adaylarini_bul,
     GeocodingError,
 )
-from yer_aramasi import yer_ara
+from yer_aramasi import yer_ara, resmi_yer_ara
 from harita_katalogu import (
     harita_adaylarini_kaydet,
     harita_yerini_getir,
@@ -177,6 +177,14 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                 nokta = harita_yerini_getir(yer_id)
 
             return _harita_sonucu(yer, nokta)
+
+        resmi = resmi_yer_ara(yer)
+
+        if resmi is not None:
+            return _harita_sonucu(
+                yer,
+                resmi,
+            )
 
         katalog = yer_ara(yer)
         yerler = katalog.get("yerler") or []

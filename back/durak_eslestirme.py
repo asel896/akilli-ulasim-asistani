@@ -1,9 +1,20 @@
 import re
 import unicodedata
 from collections import defaultdict
+from functools import lru_cache
 from arama_normalizasyonu import sayi_yazimini_birlestir
 
 ESDEGERLER = {
+    "uni": "universitesi",
+    "univ": "universitesi",
+    "universite": "universitesi",
+    "hast": "hastanesi",
+    "hastane": "hastanesi",
+    "yurt": "yurdu",
+    "cami": "camii",
+    "camisi": "camii",
+    "myo": "meslek yuksekokulu",
+    "yuksekokul": "yuksekokulu",
     "cad": "cadde",
     "cd": "cadde",
     "caddesi": "cadde",
@@ -35,29 +46,48 @@ DURAK_SOZCUKLERI = {
 }
 
 
+@lru_cache(maxsize=16384)
+def ham_eslestirme_metni(metin):
+    metin = re.sub(r"^\s*\d{4,}\s*[-\u2013]\s*", "", str(metin or ""))
+    metin = metin.casefold().replace("\u0131", "i")
+    metin = unicodedata.normalize("NFKD", metin)
+    metin = "".join(c for c in metin if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", metin).split())
+
+
+@lru_cache(maxsize=16384)
+def _ham_metin(metin):
+    return sayi_yazimini_birlestir(ham_eslestirme_metni(metin))
+
+
 def eslestirme_metni(metin):
     if not metin:
         return ""
-
-    metin = re.sub(
-        r"^\s*\d{4,}\s*[-–]\s*",
-        "",
-        str(metin),
-    )
-    metin = metin.casefold().replace("ı", "i")
-    metin = unicodedata.normalize("NFKD", metin)
-    metin = "".join(
-        c for c in metin
-        if not unicodedata.combining(c)
-    )
-    metin = re.sub(r"[^a-z0-9]+", " ", metin)
-    
-    metin = sayi_yazimini_birlestir(metin)
-
+    metin = _ham_metin(str(metin))
+    metin = re.sub(r"\byuksek\s+okulu\b", "yuksekokulu", metin)
     return " ".join(
         ESDEGERLER.get(k, k)
         for k in metin.split()
         if k not in DURAK_SOZCUKLERI
+    )
+
+
+@lru_cache(maxsize=16384)
+def bosluksuz_anahtarlar(metin):
+    ham = _ham_metin(str(metin or ""))
+    duraksiz = " ".join(
+        k for k in ham.split()
+        if k not in DURAK_SOZCUKLERI
+    )
+    return frozenset(
+        x.replace(" ", "")
+        for x in (
+            ham_eslestirme_metni(metin),
+            ham,
+            duraksiz,
+            eslestirme_metni(metin),
+        )
+        if x
     )
 
 
@@ -173,7 +203,7 @@ def kayitlarda_ara(yer_adi, satirlar):
         ].append(satir)
 
     
-    if aranan in gruplar:
+    if aranan in gruplar and " " in ham_eslestirme_metni(str(yer_adi or "")):
         return list(gruplar[aranan])
 
     sayilar = re.findall(r"\d+", aranan)
@@ -187,20 +217,37 @@ def kayitlarda_ara(yer_adi, satirlar):
         )
     }
 
-    bosluksuz = aranan.replace(" ", "")
+    anahtarlar = bosluksuz_anahtarlar(str(yer_adi or ""))
+    eslesen_adlar = set()
+    ham_sayilar = re.findall(
+        r"\d+",
+        ham_eslestirme_metni(str(yer_adi or "")),
+    )
 
-    ayni = [
-        ad for ad in adaylar
-        if ad.replace(" ", "") == bosluksuz
-    ]
+    for satir in satirlar:
+        ad = eslestirme_metni(satir[1])
+        ham_ad_sayilari = re.findall(
+            r"\d+",
+            ham_eslestirme_metni(str(satir[1])),
+        )
 
-    if len(ayni) == 1:
-        return list(adaylar[ayni[0]])
+        if not (
+            ham_ad_sayilari == ham_sayilar
+            or re.findall(r"\d+", ad) == sayilar
+        ):
+            continue
 
-    if len(ayni) > 1:
-        return []
+        if anahtarlar & bosluksuz_anahtarlar(str(satir[1])):
+            eslesen_adlar.add(ad)
 
-    
+    if eslesen_adlar:
+        return [
+            satir
+            for ad, kayitlar in gruplar.items()
+            if ad in eslesen_adlar
+            for satir in kayitlar
+        ]
+
     kosullar = (
         lambda ad: ad.startswith(aranan + " "),
         lambda ad: (
