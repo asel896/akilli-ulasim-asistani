@@ -54,10 +54,14 @@ void main() {
       ornek(bildirildi:true,zaman:DateTime.now().subtract(const Duration(minutes:2)))));
     await tester.tap(find.text('Konumumu kullan'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+    find.textContaining('Konum ölçümü güncel değil'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Konum ölçümü güncel değil'),findsOneWidget);
     expect(find.text('Konumum'),findsNothing);
-  });
-  testWidgets('Yüksek belirsizlik kullanıcıya sorulur ve iptal edilebilir', (tester) async {
+  });  testWidgets('Yüksek belirsizlik kullanıcıya sorulur ve iptal edilebilir', (tester) async {
     await tester.pumpWidget(UlasimApp(konumSaglayici: () async =>
       ornek(accuracy:800,bildirildi:true)));
     await tester.tap(find.text('Konumumu kullan'));
