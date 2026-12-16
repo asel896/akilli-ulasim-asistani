@@ -1300,8 +1300,14 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
     from rota_motoru import mesafe
 
 
+    bas_onceki = len(bas)
+    son_onceki = len(son)
+
     bas = yakin_duraklari_genislet(bas, satirlar, max_mesafe=250)
     son = yakin_duraklari_genislet(son, satirlar, max_mesafe=250)
+
+    bas_genisletildi = len(bas) > bas_onceki
+    son_genisletildi = len(son) > son_onceki
 
     cevap = rota_bul(
         bas,
@@ -1314,11 +1320,31 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         satirlar,
     )
 
+    genisletme_notu = None
+    if bas_genisletildi and son_genisletildi:
+        genisletme_notu = (
+            "Tek durak eşleşmesi nedeniyle başlangıç ve hedef çevresindeki "
+            "250 m içindeki yakın/karşı yön duraklar da değerlendirildi."
+        )
+    elif bas_genisletildi:
+        genisletme_notu = (
+            "Başlangıçta tek durak eşleşmesi olduğu için 250 m çevresindeki "
+            "yakın/karşı yön duraklar da değerlendirildi."
+        )
+    elif son_genisletildi:
+        genisletme_notu = (
+            "Hedefte tek durak eşleşmesi olduğu için 250 m çevresindeki "
+            "yakın/karşı yön duraklar da değerlendirildi."
+        )
+
     return bitir(
         {
             **cevap,
             "baslangic_aday_sayisi": len(bas),
             "hedef_aday_sayisi": len(son),
+            "baslangic_genisletildi": bas_genisletildi,
+            "hedef_genisletildi": son_genisletildi,
+            "genisletme_notu": genisletme_notu,
             "adaylar_kisitlandi": False,
         }
     )

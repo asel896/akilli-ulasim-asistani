@@ -2462,6 +2462,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       secenek: secenek,
                       baslangic: _nesne(_sonuc?['baslangic']),
                       hedef: _nesne(_sonuc?['hedef']),
+                      genisletmeNotu: _sonuc?['genisletme_notu']?.toString(),
                     ),
                   ),
                 ),

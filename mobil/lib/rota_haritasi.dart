@@ -18,12 +18,19 @@ class _TekDunyaMercator extends Epsg3857 {
 }
 
 class HaritaNoktasi {
-  const HaritaNoktasi(this.ad, this.nokta, this.renk, this.simge);
+  const HaritaNoktasi(
+    this.ad,
+    this.nokta,
+    this.renk,
+    this.simge, {
+    this.altYazi,
+  });
 
   final String ad;
   final LatLng nokta;
   final Color renk;
   final IconData simge;
+  final String? altYazi;
 }
 
 LatLng? haritaKoordinati(dynamic veri) {
@@ -55,11 +62,13 @@ class RotaHaritasi extends StatefulWidget {
     required this.secenek,
     required this.baslangic,
     required this.hedef,
+    this.genisletmeNotu,
   });
 
   final Map<String, dynamic> secenek;
   final Map<String, dynamic> baslangic;
   final Map<String, dynamic> hedef;
+  final String? genisletmeNotu;
 
   @override
   State<RotaHaritasi> createState() => _RotaHaritasiState();
@@ -90,6 +99,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
       Color renk,
       IconData simge, {
       bool zorunlu = true,
+      String? altYazi,
     }) {
       final nokta = haritaKoordinati(veri);
 
@@ -103,8 +113,22 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
       final ad = _nesne(veri)['durak_adi'] ?? _nesne(veri)['bulunan_adres'];
 
       _noktalar.add(
-        HaritaNoktasi(ad == null ? etiket : '$etiket: $ad', nokta, renk, simge),
+        HaritaNoktasi(
+          ad == null ? etiket : '$etiket: $ad',
+          nokta,
+          renk,
+          simge,
+          altYazi: altYazi,
+        ),
       );
+    }
+
+    String? metreMetni(dynamic deger, String sablon) {
+      final sayi = deger is num ? deger.toDouble() : double.tryParse('$deger');
+      if (sayi == null || !sayi.isFinite || sayi <= 0) {
+        return null;
+      }
+      return sablon.replaceAll('{m}', '${sayi.round()}');
     }
 
     final bas = _nesne(widget.baslangic['adres_koordinati']);
@@ -117,11 +141,16 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
       zorunlu: bas.isNotEmpty,
     );
 
+    final binisDuragi = _nesne(widget.secenek['binis_duragi']);
     ekle(
       'Biniş',
-      widget.secenek['binis_duragi'],
+      binisDuragi,
       Colors.green,
       Icons.directions_bus,
+      altYazi: metreMetni(
+        binisDuragi['mesafe_metre'],
+        'Biniş durağına ~{m} m yürüme',
+      ),
     );
 
     final aktarma = _nesne(widget.secenek['aktarma']);
@@ -139,10 +168,24 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
         aktarma['binilecek_durak'],
         Colors.orange,
         Icons.directions_bus,
+        altYazi: metreMetni(
+          aktarma['yaklasik_mesafe_metre'],
+          'Aktarma için ~{m} m yürüme',
+        ),
       );
     }
 
-    ekle('İniş', widget.secenek['inis_duragi'], Colors.red, Icons.location_on);
+    final inisDuragi = _nesne(widget.secenek['inis_duragi']);
+    ekle(
+      'İniş',
+      inisDuragi,
+      Colors.red,
+      Icons.location_on,
+      altYazi: metreMetni(
+        inisDuragi['mesafe_metre'],
+        'İniş durağından hedefe ~{m} m yürüme',
+      ),
+    );
 
     final hedef = _nesne(widget.hedef['adres_koordinati']);
 
@@ -366,7 +409,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
     final yeniZoom = (kamera.zoom + fark).clamp(5.0, 19.0).toDouble();
     _kontrol.move(kamera.center, yeniZoom);
   }
-  
+
   @override
   void dispose() {
     _istemci.close();
@@ -397,6 +440,14 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(_cizgiNotlari.join('  ')),
+            ),
+          if ((widget.genisletmeNotu ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text(
+                widget.genisletmeNotu!,
+                style: const TextStyle(color: Colors.indigo),
+              ),
             ),
           if (_eksikler.isNotEmpty)
             Padding(
@@ -605,6 +656,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
                     ListTile(
                       leading: Icon(n.simge, color: n.renk),
                       title: Text(n.ad),
+                      subtitle: n.altYazi == null ? null : Text(n.altYazi!),
                       onTap: () => _noktayaGit(n.nokta),
                     ),
                 ],
