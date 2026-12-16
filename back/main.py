@@ -966,7 +966,7 @@ def koordinattan_genis_durak_bul(
         if not kod or kod in gorulen:
             continue
 
-        uzaklik = mesafe(enlem, boylam, d_enlem, d_boylam)
+        uzaklik = mesafe((enlem, boylam), (d_enlem, d_boylam))
         gorulen[kod] = {
             "durak_kodu": kod,
             "durak_adi": ad or "",
@@ -1378,6 +1378,29 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         son,
         istek.sonuc_limiti,
     )
+
+    if not cevap["basarili"]:
+        yeni_bas, bas_y = koordinattan_genis_durak_bul(
+            baslangic, satirlar, yaricaplar=(1000, 1500), max_durak=10
+        )
+        yeni_son, son_y = koordinattan_genis_durak_bul(
+            hedef, satirlar, yaricaplar=(1000, 1500), max_durak=10
+        )
+        if yeni_bas or yeni_son:
+            bas = yeni_bas or bas
+            son = yeni_son or son
+            cevap = rota_bul(bas, son, istek.sonuc_limiti)
+            if cevap["basarili"]:
+                if bas_y and not bas_yaricap_notu:
+                    bas_yaricap_notu = (
+                        f"İlk yarıçapta uygun bağlantı bulunamadığı için başlangıçta "
+                        f"{bas_y} m çevresindeki duraklar da arandı."
+                    )
+                if son_y and not son_yaricap_notu:
+                    son_yaricap_notu = (
+                        f"İlk yarıçapta uygun bağlantı bulunamadığı için hedefte "
+                        f"{son_y} m çevresindeki duraklar da arandı."
+                    )
 
     cevap = harita_koordinatlarini_ekle(
         cevap,

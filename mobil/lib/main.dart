@@ -2154,13 +2154,34 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _rotaKarti(JsonMap secenek) {
-    final aktarmali = _sonuc?['sonuc_turu'] == 'tek_aktarma';
+    final sonucTuru = _sonuc?['sonuc_turu']?.toString();
+    final ikiAktarmali =
+        sonucTuru == 'iki_aktarma' || secenek['ucuncu_hat'] is Map;
+    final tekAktarmali =
+        !ikiAktarmali &&
+        (sonucTuru == 'tek_aktarma' || secenek['birinci_hat'] is Map);
+    final aktarmali = tekAktarmali || ikiAktarmali;
+
     final birinci = _nesne(secenek['birinci_hat']);
     final ikinci = _nesne(secenek['ikinci_hat']);
-    final aktarma = _nesne(secenek['aktarma']);
+    final ucuncu = _nesne(secenek['ucuncu_hat']);
+
+    final hamAktarmalar = _liste(secenek['aktarmalar']);
+    final aktarmalar = hamAktarmalar.isNotEmpty
+        ? hamAktarmalar
+              .map((a) => _nesne(a))
+              .where((a) => a.isNotEmpty)
+              .toList()
+        : (_nesne(secenek['aktarma']).isNotEmpty
+              ? [_nesne(secenek['aktarma'])]
+              : <JsonMap>[]);
+
+    final etaplar = aktarmali
+        ? <JsonMap>[birinci, ikinci, if (ikiAktarmali) ucuncu]
+        : <JsonMap>[];
+
     final binis = _nesne(secenek['binis_duragi']);
     final inis = _nesne(secenek['inis_duragi']);
-    final mesafe = aktarma['yaklasik_mesafe_metre'];
 
     final durakSayisi = aktarmali
         ? (secenek['toplam_durak_araligi'] as num?)?.toInt()
@@ -2168,14 +2189,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
     final basYurume = (binis['mesafe_metre'] as num?)?.toDouble() ?? 0;
     final sonYurume = (inis['mesafe_metre'] as num?)?.toDouble() ?? 0;
-    final aktarmaYurume =
-        (aktarma['yaklasik_mesafe_metre'] as num?)?.toDouble() ?? 0;
+    final aktarmaYurume = aktarmalar.fold<double>(
+      0,
+      (toplam, ak) =>
+          toplam + ((ak['yaklasik_mesafe_metre'] as num?)?.toDouble() ?? 0),
+    );
 
     int? tahminiDakika;
     if (durakSayisi != null && durakSayisi > 0) {
       final otobusDk = (durakSayisi * 1.5).clamp(3, 180);
       final yurumeDk = (basYurume + sonYurume + aktarmaYurume) / 75.0;
-      final aktarmaPayi = aktarmali ? 5.0 : 0.0;
+      final aktarmaPayi = aktarmalar.length * 5.0;
       tahminiDakika = (otobusDk + yurumeDk + aktarmaPayi).round();
     }
 
@@ -2184,9 +2208,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
         .map((d) => _nesne(d))
         .toList();
 
-    final baslik = aktarmali
+    final baslik = ikiAktarmali
+        ? '${birinci['hat_kodu']} → ${ikinci['hat_kodu']} → ${ucuncu['hat_kodu']}'
+        : tekAktarmali
         ? '${birinci['hat_kodu']} → ${ikinci['hat_kodu']}'
         : secenek['hat_kodu']?.toString() ?? 'Hat';
+
+    final yolculukEtiketi = ikiAktarmali
+        ? 'İki aktarmalı yolculuk'
+        : tekAktarmali
+        ? 'Tek aktarmalı yolculuk'
+        : 'Aktarmasız yolculuk';
 
     String durakEtiketi(dynamic deger) {
       final durak = _nesne(deger);
@@ -2203,6 +2235,133 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
       return '$ad · $kod';
     }
+
+    final adimlar = <Widget>[];
+    var adimNo = 1;
+
+    adimlar.add(
+      _adimSatiri(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${adimNo++}. Biniş durağına git: ${durakEtiketi(binis)}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                color: _kTextMain,
+              ),
+            ),
+            _erisimMesafesi(
+              binis,
+              'Başlangıcın harita noktasından bu durağa',
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!aktarmali) {
+      adimlar.add(
+        _adimSatiri(
+          Text(
+            '${adimNo++}. $baslik hattına bin — ${_yon(secenek['yon'])}',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: _kPrimary,
+            ),
+          ),
+        ),
+      );
+    } else {
+      for (var i = 0; i < etaplar.length; i++) {
+        final etap = etaplar[i];
+        adimlar.add(
+          _adimSatiri(
+            Text(
+              '${adimNo++}. ${etap['hat_kodu']} hattına bin '
+              '— ${_yon(etap['yon'])}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: _kPrimary,
+              ),
+            ),
+          ),
+        );
+
+        if (i < aktarmalar.length) {
+          final ak = aktarmalar[i];
+          final akNo = aktarmalar.length > 1 ? '${i + 1}. ' : '';
+          final akMesafe = ak['yaklasik_mesafe_metre'];
+
+          adimlar.add(
+            _adimSatiri(
+              Text(
+                '${adimNo++}. ${akNo}Aktarma için in: '
+                '${durakEtiketi(ak['inilecek_durak'])}',
+                style: const TextStyle(color: _kTextMain),
+              ),
+            ),
+          );
+
+          adimlar.add(
+            _adimSatiri(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${adimNo++}. ${akNo}Sonraki biniş durağına git: '
+                    '${durakEtiketi(ak['binilecek_durak'])}',
+                    style: const TextStyle(color: _kTextMain),
+                  ),
+                  if (akMesafe is num && akMesafe.isFinite && akMesafe >= 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Duraklar arası yaklaşık ${akMesafe.round()} m '
+                        '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: _kTextMuted,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    adimlar.add(
+      _adimSatiri(
+        Text(
+          '${adimNo++}. İniş durağında in: ${durakEtiketi(inis)}',
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: _kTextMain,
+          ),
+        ),
+      ),
+    );
+
+    adimlar.add(
+      _adimSatiri(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${adimNo++}. İniş durağından hedefe devam et.',
+              style: const TextStyle(color: _kTextMain),
+            ),
+            _erisimMesafesi(
+              inis,
+              'Bu duraktan hedefin harita noktasına',
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -2262,7 +2421,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    aktarmali ? 'Tek aktarmalı yolculuk' : 'Aktarmasız yolculuk',
+                    yolculukEtiketi,
                     style: const TextStyle(
                       color: _kPrimary,
                       fontWeight: FontWeight.w600,
@@ -2345,105 +2504,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Divider(height: 1, color: _kBorder),
             ),
-            _adimSatiri(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '1. Biniş durağına git: ${durakEtiketi(binis)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: _kTextMain,
-                    ),
-                  ),
-                  _erisimMesafesi(
-                    binis,
-                    'Başlangıcın harita noktasından bu durağa',
-                  ),
-                ],
-              ),
-            ),
-            _adimSatiri(
-              Text(
-                aktarmali
-                    ? '2. ${birinci['hat_kodu']} hattına bin '
-                          '— ${_yon(birinci['yon'])}'
-                    : '2. $baslik hattına bin '
-                          '— ${_yon(secenek['yon'])}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: _kPrimary,
-                ),
-              ),
-            ),
-            if (aktarmali) ...[
-              _adimSatiri(
-                Text(
-                  '3. Aktarma için in: '
-                  '${durakEtiketi(aktarma['inilecek_durak'])}',
-                  style: const TextStyle(color: _kTextMain),
-                ),
-              ),
-              _adimSatiri(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '4. İkinci biniş durağına git: '
-                      '${durakEtiketi(aktarma['binilecek_durak'])}',
-                      style: const TextStyle(color: _kTextMain),
-                    ),
-                    if (mesafe is num && mesafe.isFinite && mesafe >= 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          'Duraklar arası yaklaşık ${mesafe.round()} m '
-                          '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: _kTextMuted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              _adimSatiri(
-                Text(
-                  '5. ${ikinci['hat_kodu']} hattına bin '
-                  '— ${_yon(ikinci['yon'])}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: _kPrimary,
-                  ),
-                ),
-              ),
-            ],
-            _adimSatiri(
-              Text(
-                '${aktarmali ? 6 : 3}. İniş durağında in: '
-                '${durakEtiketi(inis)}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: _kTextMain,
-                ),
-              ),
-            ),
-            _adimSatiri(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.',
-                    style: const TextStyle(color: _kTextMain),
-                  ),
-                  _erisimMesafesi(
-                    inis,
-                    'Bu duraktan hedefin harita noktasına',
-                  ),
-                ],
-              ),
-            ),
+            ...adimlar,
             const SizedBox(height: 2),
             const Text(
               'Gösterilen mesafeler yürüyüş rotası değildir. '
