@@ -16,6 +16,8 @@ import 'arama_gecmisi.dart';
 import 'sefer_saatleri_dialog.dart';
 import 'tema_ayarlari.dart';
 
+import 'sesli_komut_dugmesi.dart';
+
 typedef JsonMap = Map<String, dynamic>;
 
 void main() => runApp(const UlasimApp());
@@ -160,11 +162,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     setState(() => _favoriRotalar = guncel);
   }
 
-  Widget _bolumBasligi(
-    String baslik,
-    int adet, {
-    VoidCallback? onTemizle,
-  }) {
+  Widget _bolumBasligi(String baslik, int adet, {VoidCallback? onTemizle}) {
     final r = _renk;
     return Row(
       children: [
@@ -262,7 +260,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: secili ? r.primarySoft : r.border.withValues(alpha: 0.6),
+                  color: secili
+                      ? r.primarySoft
+                      : r.border.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -317,10 +317,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           Text(
             aciklama,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: r.textMuted,
-            ),
+            style: TextStyle(fontSize: 12.5, color: r.textMuted),
           ),
         ],
       ),
@@ -418,9 +415,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   tooltip: favoriMi ? 'Favorilerden çıkar' : 'Favorilere ekle',
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
-                    favoriMi
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
+                    favoriMi ? Icons.star_rounded : Icons.star_outline_rounded,
                     size: 20,
                     color: favoriMi ? Colors.amber.shade600 : r.textMuted,
                   ),
@@ -684,14 +679,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                         },
                                         onSil: () async {
                                           final guncel = await _gecmisDeposu
-                                              .sonAramaSil(
-                                                _sonAramalar,
-                                                rota,
-                                              );
+                                              .sonAramaSil(_sonAramalar, rota);
                                           if (!mounted) return;
-                                          setState(
-                                            () => _sonAramalar = guncel,
-                                          );
+                                          setState(() => _sonAramalar = guncel);
                                           setSheetState(() {});
                                         },
                                       ),
@@ -1037,6 +1027,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
               if (secimDuraklari.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 const Text('Bulunan otobüs durakları:'),
+                const SizedBox(height: 4),
+                const Text(
+                  'Rozetler, ilgili duraktan geçen hatları gösterir.',
+                ),
+                if (
+                  ad.toLowerCase().contains('üniversite') ||
+                  ad.toLowerCase().contains('universite') ||
+                  RegExp(r'\buni\b', caseSensitive: false).hasMatch(ad) ||
+                  yerAdaylari.any((yer) {
+                    final isim = (yer['ad'] ?? '').toString().toLowerCase();
+                    return isim.contains('üniversite') ||
+                        isim.contains('universite');
+                  })
+                ) ...[
+                  const SizedBox(height: 4),
+                  const Text('Bu hatlar kampüs içine girmeyebilir.'),
+                ],
                 const SizedBox(height: 8),
                 for (final grup in _ayniAdliDurakGruplari(secimDuraklari))
                   Padding(
@@ -1328,9 +1335,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     );
 
     final haritaButon = OutlinedButton.icon(
-      onPressed: _yukleniyor || _konumAliniyor
-          ? null
-          : _haritadanBaslangicSec,
+      onPressed: _yukleniyor || _konumAliniyor ? null : _haritadanBaslangicSec,
       style: OutlinedButton.styleFrom(
         backgroundColor: _baslangicKoordinati != null
             ? r.primarySoft
@@ -1366,11 +1371,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                gpsButon,
-                const SizedBox(height: 8),
-                haritaButon,
-              ],
+              children: [gpsButon, const SizedBox(height: 8), haritaButon],
             );
           },
         ),
@@ -1995,11 +1996,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           Expanded(
             child: Text(
               satirlar.join('\n'),
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.35,
-                color: r.textMain,
-              ),
+              style: TextStyle(fontSize: 13, height: 1.35, color: r.textMain),
             ),
           ),
         ],
@@ -2106,10 +2103,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             width: 7,
             height: 7,
             margin: const EdgeInsets.only(top: 6, right: 10),
-            decoration: BoxDecoration(
-              color: r.primary,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: r.primary, shape: BoxShape.circle),
           ),
           Expanded(child: icerik),
         ],
@@ -2201,7 +2195,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
       return '$ad · $kod';
     }
 
-    final rozetMetinRengi = widget.koyuMod ? const Color(0xFF042F2E) : Colors.white;
+    final rozetMetinRengi = widget.koyuMod
+        ? const Color(0xFF042F2E)
+        : Colors.white;
     final adimlar = <Widget>[];
     var adimNo = 1;
 
@@ -2212,15 +2208,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
           children: [
             Text(
               '${adimNo++}. Biniş durağına git: ${durakEtiketi(binis)}',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: r.textMain,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w500, color: r.textMain),
             ),
-            _erisimMesafesi(
-              binis,
-              'Başlangıcın harita noktasından bu durağa',
-            ),
+            _erisimMesafesi(binis, 'Başlangıcın harita noktasından bu durağa'),
           ],
         ),
       ),
@@ -2231,10 +2221,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         _adimSatiri(
           Text(
             '${adimNo++}. $baslik hattına bin — ${_yon(secenek['yon'])}',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: r.primary,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w600, color: r.primary),
           ),
         ),
       );
@@ -2246,10 +2233,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             Text(
               '${adimNo++}. ${etap['hat_kodu']} hattına bin '
               '— ${_yon(etap['yon'])}',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: r.primary,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: r.primary),
             ),
           ),
         );
@@ -2285,10 +2269,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       child: Text(
                         'Duraklar arası yaklaşık ${akMesafe.round()} m '
                         '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: r.textMuted,
-                        ),
+                        style: TextStyle(fontSize: 12.5, color: r.textMuted),
                       ),
                     ),
                 ],
@@ -2303,10 +2284,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
       _adimSatiri(
         Text(
           '${adimNo++}. İniş durağında in: ${durakEtiketi(inis)}',
-          style: TextStyle(
-            fontWeight: FontWeight.w500,
-            color: r.textMain,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w500, color: r.textMain),
         ),
       ),
     );
@@ -2320,10 +2298,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
               '${adimNo++}. İniş durağından hedefe devam et.',
               style: TextStyle(color: r.textMain),
             ),
-            _erisimMesafesi(
-              inis,
-              'Bu duraktan hedefin harita noktasına',
-            ),
+            _erisimMesafesi(inis, 'Bu duraktan hedefin harita noktasına'),
           ],
         ),
       ),
@@ -2464,7 +2439,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
               'Bu seçenek aşağıdaki biniş ve iniş duraklarını kullanır. '
               'Hat, yazdığın yerin önünden geçmeyebilir. '
               'Duraklara erişim için yürümen gerekebilir.',
-              style: TextStyle(fontSize: 12.5, color: r.textMuted, height: 1.35),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: r.textMuted,
+                height: 1.35,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -2490,8 +2469,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           secenek: secenek,
                           baslangic: _nesne(_sonuc?['baslangic']),
                           hedef: _nesne(_sonuc?['hedef']),
-                          genisletmeNotu:
-                              _sonuc?['genisletme_notu']?.toString(),
+                          genisletmeNotu: _sonuc?['genisletme_notu']
+                              ?.toString(),
                         ),
                       ),
                     ),
@@ -2505,13 +2484,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     onPressed: () {
                       final hatListesi = aktarmali
                           ? etaplar
-                              .map(
-                                (e) => {
-                                  'hat_kodu': e['hat_kodu']?.toString() ?? '',
-                                  'yon': e['yon']?.toString() ?? 'gidis',
-                                },
-                              )
-                              .toList()
+                                .map(
+                                  (e) => {
+                                    'hat_kodu': e['hat_kodu']?.toString() ?? '',
+                                    'yon': e['yon']?.toString() ?? 'gidis',
+                                  },
+                                )
+                                .toList()
                           : [
                               {
                                 'hat_kodu':
@@ -2569,7 +2548,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
   @override
   Widget build(BuildContext context) {
     final r = _renk;
-    final rozetMetinRengi = widget.koyuMod ? const Color(0xFF042F2E) : Colors.white;
+    final rozetMetinRengi = widget.koyuMod
+        ? const Color(0xFF042F2E)
+        : Colors.white;
     final liste = _liste(_sonuc?['secenekler']);
     final kayitliSayisi = _favoriRotalar.length + _sonAramalar.length;
 
@@ -2633,10 +2614,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           'Malatya Toplu Taşıma Rota Planlayıcı',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: r.textMuted,
-                          ),
+                          style: TextStyle(fontSize: 11.5, color: r.textMuted),
                         ),
                       ],
                     ),
@@ -2821,8 +2799,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                         : _mevcutRotayiFavoriYap,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: favoriMi
-                                          ? Colors.amber.shade900
-                                              .withValues(alpha: 0.18)
+                                          ? Colors.amber.shade900.withValues(
+                                              alpha: 0.18,
+                                            )
                                           : r.primarySoft,
                                       foregroundColor: favoriMi
                                           ? Colors.amber.shade400
@@ -2911,12 +2890,21 @@ class _RotaEkraniState extends State<RotaEkrani> {
                               _sonuc = null;
                               _mesaj = null;
                             }),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Yolculuk sorusu',
-                              hintText:
-                                  "Örn: Hilal Park'tan hastaneye nasıl giderim?",
-                              prefixIcon: Icon(
+                              hintText: "Örn: Hilal Park'tan hastaneye nasıl giderim?",
+                              prefixIcon: const Icon(
                                 Icons.chat_bubble_outline_rounded,
+                              ),
+                              suffixIcon: SesliKomutDugmesi(
+                                controller: _dogalDil,
+                                enabled: !_yukleniyor && !_konumAliniyor,
+                                onMetinAlindi: () {
+                                  setState(() {
+                                    _sonuc = null;
+                                    _mesaj = null;
+                                  });
+                                },
                               ),
                             ),
                             validator: (v) => v == null || v.trim().isEmpty
@@ -3182,12 +3170,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
                         style: TextStyle(fontSize: 12.5, color: r.textMuted),
                       ),
-                      childrenPadding: const EdgeInsets.fromLTRB(
-                        14,
-                        0,
-                        14,
-                        14,
-                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                       children: [
                         ...digerBinisler.map((s) => _rotaKarti(_nesne(s))),
                       ],
