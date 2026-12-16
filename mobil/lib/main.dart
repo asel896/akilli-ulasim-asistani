@@ -13,119 +13,74 @@ import 'package:latlong2/latlong.dart';
 
 import 'api_ayarlari.dart';
 import 'arama_gecmisi.dart';
+import 'sefer_saatleri_dialog.dart';
+import 'tema_ayarlari.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
-const _kPrimary = Color(0xFF0F5C54);
-const _kPrimarySoft = Color(0xFFE6F4F1);
-const _kBg = Color(0xFFF3F6F8);
-const _kSurface = Colors.white;
-const _kSurfaceAlt = Color(0xFFF8FAFC);
-const _kBorder = Color(0xFFE2E8F0);
-const _kInputBorder = Color(0xFFCBD5E1);
-const _kTextMain = Color(0xFF0F172A);
-const _kTextMuted = Color(0xFF475569);
-
 void main() => runApp(const UlasimApp());
 
-class UlasimApp extends StatelessWidget {
+class UlasimApp extends StatefulWidget {
   const UlasimApp({super.key, this.konumSaglayici, this.istemciOlustur});
 
   final Future<Position> Function()? konumSaglayici;
   final http.Client Function()? istemciOlustur;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _kPrimary,
-      primary: _kPrimary,
-      surface: _kSurface,
-    );
+  State<UlasimApp> createState() => _UlasimAppState();
+}
 
+class _UlasimAppState extends State<UlasimApp> {
+  final _temaDeposu = const TemaDeposu();
+  bool _koyuMod = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _temaYukle();
+  }
+
+  Future<void> _temaYukle() async {
+    final koyu = await _temaDeposu.koyuModuGetir();
+    if (!mounted) return;
+    setState(() => _koyuMod = koyu);
+  }
+
+  Future<void> _temaDegistir() async {
+    final yeni = !_koyuMod;
+    setState(() => _koyuMod = yeni);
+    await _temaDeposu.koyuModuKaydet(yeni);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Akıllı Ulaşım',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: _kBg,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: _kSurface,
-          foregroundColor: _kTextMain,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.transparent,
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: _kSurfaceAlt,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 13,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _kInputBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _kInputBorder),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _kPrimary, width: 1.8),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: scheme.error),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: scheme.error, width: 1.8),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: _kPrimary,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
-            ),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _kTextMain,
-            backgroundColor: _kSurfaceAlt,
-            side: const BorderSide(color: _kBorder),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ),
+      theme: temaOlustur(koyu: _koyuMod),
       home: RotaEkrani(
-        konumSaglayici: konumSaglayici,
-        istemciOlustur: istemciOlustur,
+        konumSaglayici: widget.konumSaglayici,
+        istemciOlustur: widget.istemciOlustur,
+        koyuMod: _koyuMod,
+        onTemaDegistir: _temaDegistir,
       ),
     );
   }
 }
 
 class RotaEkrani extends StatefulWidget {
-  const RotaEkrani({super.key, this.konumSaglayici, this.istemciOlustur});
+  const RotaEkrani({
+    super.key,
+    this.konumSaglayici,
+    this.istemciOlustur,
+    this.koyuMod = false,
+    this.onTemaDegistir,
+  });
 
   final Future<Position> Function()? konumSaglayici;
   final http.Client Function()? istemciOlustur;
+  final bool koyuMod;
+  final VoidCallback? onTemaDegistir;
 
   @override
   State<RotaEkrani> createState() => _RotaEkraniState();
@@ -154,6 +109,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _gecmisDeposu = const AramaGecmisiDeposu();
   List<KayitliRota> _sonAramalar = [];
   List<KayitliRota> _favoriRotalar = [];
+
+  TemaRenkleri get _renk => TemaRenkleri.of(context);
 
   @override
   void initState() {
@@ -208,31 +165,32 @@ class _RotaEkraniState extends State<RotaEkrani> {
     int adet, {
     VoidCallback? onTemizle,
   }) {
+    final r = _renk;
     return Row(
       children: [
         Text(
           baslik,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.7,
-            color: _kTextMuted,
+            color: r.textMuted,
           ),
         ),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
           decoration: BoxDecoration(
-            color: _kSurfaceAlt,
+            color: r.surfaceAlt,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: _kBorder),
+            border: Border.all(color: r.border),
           ),
           child: Text(
             '$adet',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: _kTextMuted,
+              color: r.textMuted,
             ),
           ),
         ),
@@ -241,7 +199,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           TextButton.icon(
             onPressed: onTemizle,
             style: TextButton.styleFrom(
-              foregroundColor: Colors.red.shade700,
+              foregroundColor: Colors.red.shade400,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               minimumSize: const Size(0, 28),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -265,6 +223,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     required bool secili,
     required VoidCallback onTap,
   }) {
+    final r = _renk;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -272,7 +231,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
           decoration: BoxDecoration(
-            color: secili ? _kSurface : Colors.transparent,
+            color: secili ? r.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
             boxShadow: secili
                 ? const [
@@ -295,7 +254,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: secili ? FontWeight.w600 : FontWeight.w500,
-                    color: secili ? _kTextMain : _kTextMuted,
+                    color: secili ? r.textMain : r.textMuted,
                   ),
                 ),
               ),
@@ -303,7 +262,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: secili ? _kPrimarySoft : _kBorder.withValues(alpha: 0.6),
+                  color: secili ? r.primarySoft : r.border.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -311,7 +270,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: secili ? _kPrimary : _kTextMuted,
+                    color: secili ? r.primary : r.textMuted,
                   ),
                 ),
               ),
@@ -323,13 +282,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _bosListeKutusu(IconData ikon, String baslik, String aciklama) {
+    final r = _renk;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
       decoration: BoxDecoration(
-        color: _kSurfaceAlt,
+        color: r.surfaceAlt,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kBorder),
+        border: Border.all(color: r.border),
       ),
       child: Column(
         children: [
@@ -337,29 +297,29 @@ class _RotaEkraniState extends State<RotaEkrani> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: _kSurface,
+              color: r.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _kBorder),
+              border: Border.all(color: r.border),
             ),
-            child: Icon(ikon, size: 22, color: _kTextMuted),
+            child: Icon(ikon, size: 22, color: r.textMuted),
           ),
           const SizedBox(height: 12),
           Text(
             baslik,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: _kTextMain,
+              color: r.textMain,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             aciklama,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: _kTextMuted,
+              color: r.textMuted,
             ),
           ),
         ],
@@ -373,25 +333,24 @@ class _RotaEkraniState extends State<RotaEkrani> {
     required VoidCallback onFavoriToggle,
     VoidCallback? onSil,
   }) {
-    final favoriMi = _favoriRotalar.any((r) => r.ayniMi(rota));
+    final r = _renk;
+    final favoriMi = _favoriRotalar.any((item) => item.ayniMi(rota));
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: favoriMi ? _kPrimarySoft.withValues(alpha: 0.45) : _kSurface,
+        color: favoriMi ? r.primarySoft.withValues(alpha: 0.45) : r.surface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          hoverColor: _kPrimarySoft.withValues(alpha: 0.55),
+          hoverColor: r.primarySoft.withValues(alpha: 0.55),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: favoriMi
-                    ? _kPrimary.withValues(alpha: 0.28)
-                    : _kBorder,
+                color: favoriMi ? r.primary.withValues(alpha: 0.28) : r.border,
               ),
             ),
             child: Row(
@@ -403,22 +362,22 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: _kSurface,
+                        color: r.surface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: _kPrimary, width: 2),
+                        border: Border.all(color: r.primary, width: 2),
                       ),
                     ),
                     Container(
                       width: 1.5,
                       height: 15,
                       margin: const EdgeInsets.symmetric(vertical: 2),
-                      color: _kInputBorder,
+                      color: r.inputBorder,
                     ),
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: _kPrimary,
+                      decoration: BoxDecoration(
+                        color: r.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -433,10 +392,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         rota.baslangic,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: _kTextMain,
+                          color: r.textMain,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -444,10 +403,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         rota.hedef,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: _kTextMuted,
+                          color: r.textMuted,
                         ),
                       ),
                     ],
@@ -463,7 +422,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
                     size: 20,
-                    color: favoriMi ? Colors.amber.shade700 : _kTextMuted,
+                    color: favoriMi ? Colors.amber.shade600 : r.textMuted,
                   ),
                 ),
                 if (onSil != null)
@@ -471,10 +430,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     onPressed: onSil,
                     tooltip: 'Geçmişten sil',
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
                       size: 19,
-                      color: _kTextMuted,
+                      color: r.textMuted,
                     ),
                   ),
               ],
@@ -487,12 +446,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
   void _kayitliRotalariAc() {
     var aktifSekme = 0;
+    final r = _renk;
 
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Kayıtlı rotaları kapat',
-      barrierColor: const Color(0x520F172A),
+      barrierColor: const Color(0x66020617),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (dialogContext, _, __) {
         return StatefulBuilder(
@@ -518,11 +478,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     maxHeight: 560,
                   ),
                   child: Material(
-                    color: _kSurface,
+                    color: r.surface,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
-                      side: const BorderSide(color: _kBorder),
+                      side: BorderSide(color: r.border),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
@@ -537,17 +497,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: _kPrimarySoft,
+                                  color: r.primarySoft,
                                   borderRadius: BorderRadius.circular(11),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.bookmarks_rounded,
-                                  color: _kPrimary,
+                                  color: r.primary,
                                   size: 19,
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -556,16 +516,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                       style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w700,
-                                        color: _kTextMain,
+                                        color: r.textMain,
                                         letterSpacing: -0.2,
                                       ),
                                     ),
-                                    SizedBox(height: 1),
+                                    const SizedBox(height: 1),
                                     Text(
                                       'Tek dokunuşla güzergahı doldur',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: _kTextMuted,
+                                        color: r.textMuted,
                                       ),
                                     ),
                                   ],
@@ -580,11 +540,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                   tooltip: 'Kapat',
                                   padding: EdgeInsets.zero,
                                   style: IconButton.styleFrom(
-                                    backgroundColor: _kSurfaceAlt,
-                                    foregroundColor: _kTextMuted,
+                                    backgroundColor: r.surfaceAlt,
+                                    foregroundColor: r.textMuted,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      side: const BorderSide(color: _kBorder),
+                                      side: BorderSide(color: r.border),
                                     ),
                                   ),
                                   icon: const Icon(
@@ -602,9 +562,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: _kSurfaceAlt,
+                                color: r.surfaceAlt,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: _kBorder),
+                                border: Border.all(color: r.border),
                               ),
                               child: Row(
                                 children: [
@@ -633,7 +593,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                               ),
                             ),
                           ),
-                        const Divider(height: 1, color: _kBorder),
+                        Divider(height: 1, color: r.border),
                         Flexible(
                           child: SingleChildScrollView(
                             padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
@@ -796,7 +756,6 @@ class _RotaEkraniState extends State<RotaEkrani> {
       return;
     }
 
-    // Başlangıç seçimi GPS'yi bırakır; hedef seçimi GPS'yi korur.
     _oneriSec(baslangic, {
       'tur': 'durak',
       'durak_kodu': kod,
@@ -897,7 +856,6 @@ class _RotaEkraniState extends State<RotaEkrani> {
         temiz = temiz.replaceAll(donusum.key, donusum.value);
       }
 
-      // Sayılar korunur; farklı numaralı duraklar birleştirilmez.
       return temiz
           .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
           .trim()
@@ -934,6 +892,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Future<String?> _konumSec(String baslik, JsonMap konum) {
+    final r = _renk;
     final ad = konum['anlasilan_yer']?.toString() ?? 'Bu yer';
 
     final koordinat = _nesne(konum['adres_koordinati']);
@@ -1142,15 +1101,15 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: _kPrimarySoft,
+                                      color: r.primarySoft,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       hat.toString(),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: _kPrimary,
+                                        color: r.primary,
                                       ),
                                     ),
                                   ),
@@ -1344,6 +1303,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _baslangicAraclari() {
+    final r = _renk;
     final nokta = _cihazKonumu;
     final dogruluk = _konumDogrulugu;
     final zaman = _konumAlinmaZamani;
@@ -1351,10 +1311,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
     final gpsButon = OutlinedButton.icon(
       onPressed: _yukleniyor || _konumAliniyor ? null : _konumumuAl,
       style: OutlinedButton.styleFrom(
-        backgroundColor: nokta != null ? _kPrimarySoft : _kSurfaceAlt,
-        foregroundColor: _kPrimary,
+        backgroundColor: nokta != null ? r.primarySoft : r.surfaceAlt,
+        foregroundColor: r.primary,
         side: BorderSide(
-          color: nokta != null ? _kPrimary.withValues(alpha: 0.35) : _kBorder,
+          color: nokta != null ? r.primary.withValues(alpha: 0.35) : r.border,
         ),
       ),
       icon: const Icon(Icons.my_location, size: 18),
@@ -1373,13 +1333,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
           : _haritadanBaslangicSec,
       style: OutlinedButton.styleFrom(
         backgroundColor: _baslangicKoordinati != null
-            ? _kPrimarySoft
-            : _kSurfaceAlt,
-        foregroundColor: _baslangicKoordinati != null ? _kPrimary : _kTextMain,
+            ? r.primarySoft
+            : r.surfaceAlt,
+        foregroundColor: _baslangicKoordinati != null ? r.primary : r.textMain,
         side: BorderSide(
           color: _baslangicKoordinati != null
-              ? _kPrimary.withValues(alpha: 0.35)
-              : _kBorder,
+              ? r.primary.withValues(alpha: 0.35)
+              : r.border,
         ),
       ),
       icon: const Icon(Icons.map_outlined, size: 18),
@@ -1419,9 +1379,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: _kPrimarySoft.withValues(alpha: 0.7),
+              color: r.primarySoft.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _kPrimary.withValues(alpha: 0.25)),
+              border: Border.all(color: r.primary.withValues(alpha: 0.25)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1429,10 +1389,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 Text(
                   'Konum: ${nokta['enlem']!.toStringAsFixed(6)}, '
                   '${nokta['boylam']!.toStringAsFixed(6)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: _kTextMain,
+                    color: r.textMain,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1440,7 +1400,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   dogruluk == null
                       ? 'Konum doğruluğu bildirilmedi.'
                       : 'Bildirilen konum doğruluğu: yaklaşık ±${dogruluk.ceil()} m.',
-                  style: const TextStyle(fontSize: 12, color: _kTextMuted),
+                  style: TextStyle(fontSize: 12, color: r.textMuted),
                 ),
                 if (zaman != null) ...[
                   const SizedBox(height: 2),
@@ -1448,16 +1408,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     'Ölçüm saati: ${zaman.hour.toString().padLeft(2, '0')}:'
                     '${zaman.minute.toString().padLeft(2, '0')}. '
                     'Hareket ettiysen konumunu yenile.',
-                    style: const TextStyle(fontSize: 12, color: _kTextMuted),
+                    style: TextStyle(fontSize: 12, color: r.textMuted),
                   ),
                 ],
                 if (dogruluk == null || dogruluk > 400) ...[
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Konum belirsizliği yüksek olabilir. 400 m arama çevresi '
                     'gerçek konumunu kapsamıyor olabilir; konumu yenileyebilir '
                     'veya başlangıcı elle yazabilirsin.',
-                    style: TextStyle(fontSize: 12, color: _kTextMuted),
+                    style: TextStyle(fontSize: 12, color: r.textMuted),
                   ),
                 ],
                 const SizedBox(height: 4),
@@ -1973,6 +1933,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _anlasilanKonum(String alan, String baslik) {
+    final r = _renk;
     final konum = _nesne(_sonuc?[alan]);
     final adres = _nesne(konum['adres_koordinati']);
     final cozum = konum['cozum_turu'];
@@ -2016,9 +1977,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _kSurface,
+        color: r.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kBorder),
+        border: Border.all(color: r.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2028,16 +1989,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 ? Icons.trip_origin_rounded
                 : Icons.place_rounded,
             size: 17,
-            color: _kPrimary,
+            color: r.primary,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               satirlar.join('\n'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.35,
-                color: _kTextMain,
+                color: r.textMain,
               ),
             ),
           ),
@@ -2047,13 +2008,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _erisimMesafesi(JsonMap durak, String aciklama) {
+    final r = _renk;
     if (durak['alan_icinde'] == true) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 6),
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
         child: Text(
           'Durak, seçilen yerin harita alanı içinde. '
           'Belirli binaya yürüyüş mesafesi hesaplanmadı.',
-          style: TextStyle(fontSize: 12.5, color: _kTextMuted),
+          style: TextStyle(fontSize: 12.5, color: r.textMuted),
         ),
       );
     }
@@ -2069,12 +2031,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
       child: Text(
         '$aciklama yaklaşık ${mesafe.round()} m '
         '(kuş uçuşu; yürüyüş mesafesi değildir).',
-        style: const TextStyle(fontSize: 12.5, color: _kTextMuted),
+        style: TextStyle(fontSize: 12.5, color: r.textMuted),
       ),
     );
   }
 
   Widget _binisSecenekleri(JsonMap secenek) {
+    final r = _renk;
     final adaylar = _liste(secenek['uygun_binis_duraklari'])
         .whereType()
         .map((d) => _nesne(d))
@@ -2102,20 +2065,20 @@ class _RotaEkraniState extends State<RotaEkrani> {
         aktarmali
             ? 'Karttaki aktarma noktasına ulaşabilen duraklar.'
             : 'Karttaki iniş durağına ulaşabilen duraklar.',
-        style: const TextStyle(fontSize: 12.5, color: _kTextMuted),
+        style: TextStyle(fontSize: 12.5, color: r.textMuted),
       ),
       children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             'Başlangıç alanına uyan duraklar listelenir. '
             'Bir durak seçersen rota yeniden hesaplanır.',
-            style: TextStyle(fontSize: 12.5, color: _kTextMuted),
+            style: TextStyle(fontSize: 12.5, color: r.textMuted),
           ),
         ),
         for (final d in adaylar)
           ListTile(
-            leading: const Icon(Icons.location_on_outlined, color: _kPrimary),
+            leading: Icon(Icons.location_on_outlined, color: r.primary),
             title: Text(_durakAdi(d)),
             subtitle:
                 d['durak_kodu'].toString() ==
@@ -2133,6 +2096,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _adimSatiri(Widget icerik) {
+    final r = _renk;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -2142,8 +2106,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
             width: 7,
             height: 7,
             margin: const EdgeInsets.only(top: 6, right: 10),
-            decoration: const BoxDecoration(
-              color: _kPrimary,
+            decoration: BoxDecoration(
+              color: r.primary,
               shape: BoxShape.circle,
             ),
           ),
@@ -2154,6 +2118,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Widget _rotaKarti(JsonMap secenek) {
+    final r = _renk;
     final sonucTuru = _sonuc?['sonuc_turu']?.toString();
     final ikiAktarmali =
         sonucTuru == 'iki_aktarma' || secenek['ucuncu_hat'] is Map;
@@ -2236,6 +2201,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
       return '$ad · $kod';
     }
 
+    final rozetMetinRengi = widget.koyuMod ? const Color(0xFF042F2E) : Colors.white;
     final adimlar = <Widget>[];
     var adimNo = 1;
 
@@ -2246,9 +2212,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
           children: [
             Text(
               '${adimNo++}. Biniş durağına git: ${durakEtiketi(binis)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w500,
-                color: _kTextMain,
+                color: r.textMain,
               ),
             ),
             _erisimMesafesi(
@@ -2265,9 +2231,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
         _adimSatiri(
           Text(
             '${adimNo++}. $baslik hattına bin — ${_yon(secenek['yon'])}',
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: _kPrimary,
+              color: r.primary,
             ),
           ),
         ),
@@ -2280,9 +2246,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
             Text(
               '${adimNo++}. ${etap['hat_kodu']} hattına bin '
               '— ${_yon(etap['yon'])}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: _kPrimary,
+                color: r.primary,
               ),
             ),
           ),
@@ -2298,7 +2264,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
               Text(
                 '${adimNo++}. ${akNo}Aktarma için in: '
                 '${durakEtiketi(ak['inilecek_durak'])}',
-                style: const TextStyle(color: _kTextMain),
+                style: TextStyle(color: r.textMain),
               ),
             ),
           );
@@ -2311,7 +2277,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   Text(
                     '${adimNo++}. ${akNo}Sonraki biniş durağına git: '
                     '${durakEtiketi(ak['binilecek_durak'])}',
-                    style: const TextStyle(color: _kTextMain),
+                    style: TextStyle(color: r.textMain),
                   ),
                   if (akMesafe is num && akMesafe.isFinite && akMesafe >= 0)
                     Padding(
@@ -2319,9 +2285,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       child: Text(
                         'Duraklar arası yaklaşık ${akMesafe.round()} m '
                         '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: _kTextMuted,
+                          color: r.textMuted,
                         ),
                       ),
                     ),
@@ -2337,9 +2303,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
       _adimSatiri(
         Text(
           '${adimNo++}. İniş durağında in: ${durakEtiketi(inis)}',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w500,
-            color: _kTextMain,
+            color: r.textMain,
           ),
         ),
       ),
@@ -2352,7 +2318,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           children: [
             Text(
               '${adimNo++}. İniş durağından hedefe devam et.',
-              style: const TextStyle(color: _kTextMain),
+              style: TextStyle(color: r.textMain),
             ),
             _erisimMesafesi(
               inis,
@@ -2365,11 +2331,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: _kSurface,
+      color: r.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: _kBorder),
+        side: BorderSide(color: r.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -2388,22 +2354,22 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: _kPrimary,
+                    color: r.primary,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.directions_bus_rounded,
-                        color: Colors.white,
+                        color: rozetMetinRengi,
                         size: 17,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         baslik,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: rozetMetinRengi,
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
@@ -2417,13 +2383,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _kPrimarySoft,
+                    color: r.primarySoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     yolculukEtiketi,
-                    style: const TextStyle(
-                      color: _kPrimary,
+                    style: TextStyle(
+                      color: r.primary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -2436,23 +2402,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: _kSurfaceAlt,
+                      color: r.surfaceAlt,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: _kBorder),
+                      border: Border.all(color: r.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.commit_rounded,
                           size: 14,
-                          color: _kTextMuted,
+                          color: r.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '$durakSayisi durak',
-                          style: const TextStyle(
-                            color: _kTextMain,
+                          style: TextStyle(
+                            color: r.textMain,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -2467,23 +2433,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: _kSurfaceAlt,
+                      color: r.surfaceAlt,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: _kBorder),
+                      border: Border.all(color: r.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.schedule_rounded,
                           size: 14,
-                          color: _kPrimary,
+                          color: r.primary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '~$tahminiDakika dk',
-                          style: const TextStyle(
-                            color: _kTextMain,
+                          style: TextStyle(
+                            color: r.textMain,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -2494,40 +2460,70 @@ class _RotaEkraniState extends State<RotaEkrani> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Bu seçenek aşağıdaki biniş ve iniş duraklarını kullanır. '
               'Hat, yazdığın yerin önünden geçmeyebilir. '
               'Duraklara erişim için yürümen gerekebilir.',
-              style: TextStyle(fontSize: 12.5, color: _kTextMuted, height: 1.35),
+              style: TextStyle(fontSize: 12.5, color: r.textMuted, height: 1.35),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Divider(height: 1, color: _kBorder),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Divider(height: 1, color: r.border),
             ),
             ...adimlar,
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Gösterilen mesafeler yürüyüş rotası değildir. '
               'Yaya geçitleri, girişler ve yol engelleri hesaplanmadı.',
-              style: TextStyle(fontSize: 12, color: _kTextMuted),
+              style: TextStyle(fontSize: 12, color: r.textMuted),
             ),
             const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.map_outlined, color: _kPrimary),
-                label: const Text('Haritada göster'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => RotaHaritasi(
-                      secenek: secenek,
-                      baslangic: _nesne(_sonuc?['baslangic']),
-                      hedef: _nesne(_sonuc?['hedef']),
-                      genisletmeNotu: _sonuc?['genisletme_notu']?.toString(),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: Icon(Icons.map_outlined, color: r.primary),
+                    label: const Text('Haritada göster'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RotaHaritasi(
+                          secenek: secenek,
+                          baslangic: _nesne(_sonuc?['baslangic']),
+                          hedef: _nesne(_sonuc?['hedef']),
+                          genisletmeNotu:
+                              _sonuc?['genisletme_notu']?.toString(),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: Icon(Icons.schedule_rounded, color: r.primary),
+                    label: const Text('Sefer saatleri'),
+                    onPressed: () {
+                      final hatListesi = aktarmali
+                          ? etaplar
+                              .map(
+                                (e) => {
+                                  'hat_kodu': e['hat_kodu']?.toString() ?? '',
+                                  'yon': e['yon']?.toString() ?? 'gidis',
+                                },
+                              )
+                              .toList()
+                          : [
+                              {
+                                'hat_kodu':
+                                    secenek['hat_kodu']?.toString() ?? '',
+                                'yon': secenek['yon']?.toString() ?? 'gidis',
+                              },
+                            ];
+                      seferSaatleriGoster(context, hatListesi);
+                    },
+                  ),
+                ),
+              ],
             ),
             _binisSecenekleri(secenek),
             if (uygunInisler.length > 1)
@@ -2540,9 +2536,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 children: [
                   for (final d in uygunInisler)
                     ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.location_on_outlined,
-                        color: _kPrimary,
+                        color: r.primary,
                       ),
                       title: Text(durakEtiketi(d)),
                       subtitle: Column(
@@ -2572,6 +2568,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
 
   @override
   Widget build(BuildContext context) {
+    final r = _renk;
+    final rozetMetinRengi = widget.koyuMod ? const Color(0xFF042F2E) : Colors.white;
     final liste = _liste(_sonuc?['secenekler']);
     final kayitliSayisi = _favoriRotalar.length + _sonAramalar.length;
 
@@ -2605,17 +2603,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: _kPrimary,
+                      color: r.primary,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.directions_bus_rounded,
-                      color: Colors.white,
+                      color: rozetMetinRengi,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2627,7 +2625,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: _kTextMain,
+                            color: r.textMain,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -2637,17 +2635,45 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: _kTextMuted,
+                            color: r.textMuted,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
+                  if (widget.onTemaDegistir != null)
+                    Tooltip(
+                      message: widget.koyuMod ? 'Açık mod' : 'Koyu mod',
+                      child: Material(
+                        color: r.surfaceAlt,
+                        borderRadius: BorderRadius.circular(11),
+                        child: InkWell(
+                          onTap: widget.onTemaDegistir,
+                          borderRadius: BorderRadius.circular(11),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: r.border),
+                            ),
+                            child: Icon(
+                              widget.koyuMod
+                                  ? Icons.light_mode_rounded
+                                  : Icons.dark_mode_rounded,
+                              size: 18,
+                              color: r.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
                   Tooltip(
                     message: 'Favoriler ve son aramalar',
                     child: Material(
-                      color: kayitliSayisi > 0 ? _kPrimarySoft : _kSurfaceAlt,
+                      color: kayitliSayisi > 0 ? r.primarySoft : r.surfaceAlt,
                       borderRadius: BorderRadius.circular(11),
                       child: InkWell(
                         onTap: _kayitliRotalariAc,
@@ -2661,26 +2687,26 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(
                               color: kayitliSayisi > 0
-                                  ? _kPrimary.withValues(alpha: 0.25)
-                                  : _kBorder,
+                                  ? r.primary.withValues(alpha: 0.25)
+                                  : r.border,
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.bookmarks_outlined,
                                 size: 17,
-                                color: _kPrimary,
+                                color: r.primary,
                               ),
                               if (MediaQuery.of(context).size.width >= 440) ...[
                                 const SizedBox(width: 6),
-                                const Text(
+                                Text(
                                   'Kayıtlı rotalar',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: _kTextMain,
+                                    color: r.textMain,
                                   ),
                                 ),
                               ],
@@ -2692,15 +2718,15 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                     vertical: 1,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: _kPrimary,
+                                    color: r.primary,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
                                     '$kayitliSayisi',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: rozetMetinRengi,
                                     ),
                                   ),
                                 ),
@@ -2718,7 +2744,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: _kBorder),
+          child: Container(height: 1, color: r.border),
         ),
       ),
       body: SafeArea(
@@ -2731,9 +2757,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: _kSurface,
+                    color: r.surface,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _kBorder),
+                    border: Border.all(color: r.border),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x0A0F172A),
@@ -2750,7 +2776,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -2759,17 +2785,17 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                     style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w700,
-                                      color: _kTextMain,
+                                      color: r.textMain,
                                       letterSpacing: -0.3,
                                     ),
                                   ),
-                                  SizedBox(height: 2),
+                                  const SizedBox(height: 2),
                                   Text(
                                     'Yer veya durak adını yaz. '
                                     'Tam adres bilmen gerekmiyor.',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: _kTextMuted,
+                                      color: r.textMuted,
                                     ),
                                   ),
                                 ],
@@ -2782,7 +2808,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                               Builder(
                                 builder: (context) {
                                   final favoriMi = _favoriRotalar.any(
-                                    (r) => r.ayniMi(
+                                    (item) => item.ayniMi(
                                       KayitliRota(
                                         baslangic: _baslangic.text.trim(),
                                         hedef: _hedef.text.trim(),
@@ -2795,11 +2821,12 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                         : _mevcutRotayiFavoriYap,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: favoriMi
-                                          ? Colors.amber.shade50
-                                          : _kPrimarySoft,
-                                      foregroundColor: favoriMi
                                           ? Colors.amber.shade900
-                                          : _kPrimary,
+                                              .withValues(alpha: 0.18)
+                                          : r.primarySoft,
+                                      foregroundColor: favoriMi
+                                          ? Colors.amber.shade400
+                                          : r.primary,
                                       visualDensity: VisualDensity.compact,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
@@ -2815,8 +2842,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                           : Icons.star_border_rounded,
                                       size: 17,
                                       color: favoriMi
-                                          ? Colors.amber.shade700
-                                          : _kPrimary,
+                                          ? Colors.amber.shade500
+                                          : r.primary,
                                     ),
                                     label: Text(
                                       favoriMi
@@ -2861,13 +2888,13 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             visualDensity: VisualDensity.compact,
                             backgroundColor: WidgetStateProperty.resolveWith(
                               (states) => states.contains(WidgetState.selected)
-                                  ? _kPrimarySoft
+                                  ? r.primarySoft
                                   : Colors.transparent,
                             ),
                             foregroundColor: WidgetStateProperty.resolveWith(
                               (states) => states.contains(WidgetState.selected)
-                                  ? _kPrimary
-                                  : _kTextMuted,
+                                  ? r.primary
+                                  : r.textMuted,
                             ),
                           ),
                         ),
@@ -2929,8 +2956,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Row(
                               children: [
-                                const Expanded(
-                                  child: Divider(height: 1, color: _kBorder),
+                                Expanded(
+                                  child: Divider(height: 1, color: r.border),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -2941,8 +2968,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                         ? null
                                         : _yerDegistir,
                                     style: TextButton.styleFrom(
-                                      backgroundColor: _kPrimarySoft,
-                                      foregroundColor: _kPrimary,
+                                      backgroundColor: r.primarySoft,
+                                      foregroundColor: r.primary,
                                       visualDensity: VisualDensity.compact,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 12,
@@ -2960,8 +2987,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                     ),
                                   ),
                                 ),
-                                const Expanded(
-                                  child: Divider(height: 1, color: _kBorder),
+                                Expanded(
+                                  child: Divider(height: 1, color: r.border),
                                 ),
                               ],
                             ),
@@ -2997,15 +3024,15 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                   : _haritadanHedefSec,
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: _hedefKoordinati != null
-                                    ? _kPrimarySoft
-                                    : _kSurfaceAlt,
+                                    ? r.primarySoft
+                                    : r.surfaceAlt,
                                 foregroundColor: _hedefKoordinati != null
-                                    ? _kPrimary
-                                    : _kTextMain,
+                                    ? r.primary
+                                    : r.textMain,
                                 side: BorderSide(
                                   color: _hedefKoordinati != null
-                                      ? _kPrimary.withValues(alpha: 0.35)
-                                      : _kBorder,
+                                      ? r.primary.withValues(alpha: 0.35)
+                                      : r.border,
                                 ),
                               ),
                               icon: const Icon(Icons.map_outlined, size: 18),
@@ -3046,9 +3073,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: _kSurface,
+                      color: r.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _kBorder),
+                      border: Border.all(color: r.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3056,18 +3083,18 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.info_outline_rounded,
                               size: 18,
-                              color: _kPrimary,
+                              color: r.primary,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _mesaj!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: _kTextMain,
+                                  color: r.textMain,
                                 ),
                               ),
                             ),
@@ -3087,10 +3114,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                   onPressed: _yukleniyor || _konumAliniyor
                                       ? null
                                       : _haritadanBaslangicSec,
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.map_outlined,
                                     size: 17,
-                                    color: _kPrimary,
+                                    color: r.primary,
                                   ),
                                   label: const Text(
                                     'Başlangıcı haritadan işaretle',
@@ -3101,10 +3128,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                                   onPressed: _yukleniyor || _konumAliniyor
                                       ? null
                                       : _haritadanHedefSec,
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.map_outlined,
                                     size: 17,
-                                    color: _kPrimary,
+                                    color: r.primary,
                                   ),
                                   label: const Text(
                                     'Hedefi haritadan işaretle',
@@ -3124,23 +3151,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 const SizedBox(height: 10),
                 ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
                 if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       'Yer adıyla eşleşen biniş duraklarından seçenek '
                       'bulunamadı. Diğer biniş duraklarını aşağıdan '
                       'inceleyebilirsin.',
-                      style: TextStyle(color: _kTextMuted),
+                      style: TextStyle(color: r.textMuted),
                     ),
                   ),
                 if (digerBinisler.isNotEmpty)
                   Card(
                     margin: EdgeInsets.zero,
-                    color: _kSurface,
+                    color: r.surface,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
-                      side: const BorderSide(color: _kBorder),
+                      side: BorderSide(color: r.border),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
@@ -3150,10 +3177,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         'Başka duraktan binilen seçenekler',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Başlangıç yeriyle aynı adı taşımayan bir durağa '
                         'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
-                        style: TextStyle(fontSize: 12.5, color: _kTextMuted),
+                        style: TextStyle(fontSize: 12.5, color: r.textMuted),
                       ),
                       childrenPadding: const EdgeInsets.fromLTRB(
                         14,
@@ -3167,8 +3194,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     ),
                   ),
                 if (liste.isNotEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
                     child: Text(
                       'Harita alanı veya noktası, özellikle '
                       'geniş yerlerde gitmek istediğin binayı '
@@ -3177,7 +3204,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       'Sefer saatlerinin aktarmaya uygunluğu '
                       'hesaplanmaz. Listelenen seçenekler '
                       'en hızlı rota garantisi vermez.',
-                      style: TextStyle(fontSize: 12.5, color: _kTextMuted),
+                      style: TextStyle(fontSize: 12.5, color: r.textMuted),
                     ),
                   ),
               ],

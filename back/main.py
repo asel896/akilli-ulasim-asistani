@@ -12,6 +12,7 @@ from yer_aramasi import yer_ara, yer_getir, yer_koordinat_kaydi
 from rota_api import router as rota_router, _duraklari_yukle, Koordinat
 from konum_onerileri import router as konum_oneri_router
 from durak_grubu import durak_grubunu_coz
+from datetime import datetime
 
 from rota_motoru import (
     adaylari_bul,
@@ -550,6 +551,32 @@ def ana_sayfa():
 @app.get("/saglik")
 def saglik_kontrolu():
     return {"durum": "çalışıyor"}
+
+@app.get("/hat/{hat_kodu}/saatler", tags=["Backend ve Rota"])
+def hat_sefer_saatleri(
+    hat_kodu: str,
+    yon: Literal["gidis", "donus"] = "gidis",
+    gun: str | None = None,
+):
+    secili_gun = gunu_duzenle(gun) if gun else GUNLER[datetime.now().weekday()]
+    if not secili_gun:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Gün; Pazartesi, Salı, Çarşamba, Perşembe, "
+                "Cuma, Cumartesi veya Pazar olmalı."
+            ),
+        )
+
+    saatler = saatleri_jsona_cevir(hat_kodu.strip(), yon, secili_gun)
+    return {
+        "basarili": True,
+        "hat_kodu": hat_kodu.strip(),
+        "yon": yon,
+        "gun": secili_gun,
+        "saatler": saatler,
+        "not": "Sefer saatleri hattın ilk durağından kalkış saatleridir.",
+    }
 
 
 @app.post("/geocode")
