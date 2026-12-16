@@ -1295,6 +1295,37 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 )
             )
 
+    from rota_motoru import mesafe
+
+    def yakin_duraklari_genislet(adaylar, tum_duraklar, max_mesafe=250):
+        if len(adaylar) != 1:
+            return adaylar
+        tek = adaylar[0]
+        if tek.get("enlem") is None or tek.get("boylam") is None:
+            return adaylar
+        merkez = (float(tek["enlem"]), float(tek["boylam"]))
+        mevcut = {str(d["durak_kodu"]) for d in adaylar}
+        genis = list(adaylar)
+        for kod, ad, lat, lon in tum_duraklar:
+            if str(kod) in mevcut or lat is None or lon is None:
+                continue
+            u = mesafe(merkez, (float(lat), float(lon)))
+            if u <= max_mesafe:
+                genis.append(
+                    {
+                        "durak_kodu": str(kod),
+                        "durak_adi": ad,
+                        "enlem": float(lat),
+                        "boylam": float(lon),
+                        "mesafe_metre": u,
+                        "alan_icinde": False,
+                    }
+                )
+        return genis
+
+    bas = yakin_duraklari_genislet(bas, satirlar, max_mesafe=250)
+    son = yakin_duraklari_genislet(son, satirlar, max_mesafe=250)
+    
     cevap = rota_bul(
         bas,
         son,

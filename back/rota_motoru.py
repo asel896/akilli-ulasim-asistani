@@ -140,6 +140,7 @@ def hesapla(
     kayitlar,
     limit=5,
     aktarma_limiti=150,
+    
 ):
     bas = {
         str(d["durak_kodu"]): d
@@ -149,6 +150,7 @@ def hesapla(
         str(d["durak_kodu"]): d
         for d in hedef
     }
+
 
     yollar = defaultdict(list)
 
@@ -161,7 +163,6 @@ def hesapla(
         yol.sort(key=lambda d: (d[0], d[1]))
 
     def erisim(d):
-        
         return float(d.get("mesafe_metre") or 0)
 
     def durak(d):
@@ -426,6 +427,7 @@ def hesapla(
                 if uzaklik > aktarma_limiti:
                     continue
 
+            
                 for a1, (_, (b, t1)) in ilk_hatlar.items():
                     for a2, (_, (t2, i)) in ikinci[k2].items():
                         if (
@@ -442,8 +444,8 @@ def hesapla(
                         )
 
                         skor = (
-                            erisim(bd) + erisim(id_) + uzaklik,
                             aralik,
+                            erisim(bd) + erisim(id_) + uzaklik,
                             k1,
                             k2,
                             b[1],
@@ -453,7 +455,6 @@ def hesapla(
                             t2[0],
                             i[0],
                         )
-
                         anahtar = (
                             a1[0],
                             a1[2],
