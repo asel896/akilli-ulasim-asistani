@@ -12,7 +12,19 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import 'api_ayarlari.dart';
+import 'arama_gecmisi.dart';
 
+typedef JsonMap = Map<String, dynamic>;
+
+const _kPrimary = Color(0xFF0F5C54);
+const _kPrimarySoft = Color(0xFFE6F4F1);
+const _kBg = Color(0xFFF3F6F8);
+const _kSurface = Colors.white;
+const _kSurfaceAlt = Color(0xFFF8FAFC);
+const _kBorder = Color(0xFFE2E8F0);
+const _kInputBorder = Color(0xFFCBD5E1);
+const _kTextMain = Color(0xFF0F172A);
+const _kTextMuted = Color(0xFF475569);
 
 void main() => runApp(const UlasimApp());
 
@@ -24,12 +36,82 @@ class UlasimApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: _kPrimary,
+      primary: _kPrimary,
+      surface: _kSurface,
+    );
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Akıllı Ulaşım',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
+        colorScheme: scheme,
+        scaffoldBackgroundColor: _kBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _kSurface,
+          foregroundColor: _kTextMain,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: _kSurfaceAlt,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: _kInputBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: _kInputBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: _kPrimary, width: 1.8),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: scheme.error),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: scheme.error, width: 1.8),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: _kPrimary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            textStyle: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _kTextMain,
+            backgroundColor: _kSurfaceAlt,
+            side: const BorderSide(color: _kBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ),
       ),
       home: RotaEkrani(
         konumSaglayici: konumSaglayici,
@@ -62,12 +144,626 @@ class _RotaEkraniState extends State<RotaEkrani> {
   double? _konumDogrulugu;
   DateTime? _konumAlinmaZamani;
   String? _mesaj;
-  Map<String, dynamic>? _sonuc;
+  JsonMap? _sonuc;
   http.Client? _istemci;
-  Map<String, dynamic>? _basSecim;
-  Map<String, dynamic>? _hedefSecim;
+  JsonMap? _basSecim;
+  JsonMap? _hedefSecim;
 
-  void _oneriSec(bool baslangic, Map<String, dynamic> aday) {
+  final _gecmisDeposu = const AramaGecmisiDeposu();
+  List<KayitliRota> _sonAramalar = [];
+  List<KayitliRota> _favoriRotalar = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _gecmisiYukle();
+  }
+
+  Future<void> _gecmisiYukle() async {
+    final son = await _gecmisDeposu.sonAramalariGetir();
+    final fav = await _gecmisDeposu.favorileriGetir();
+    if (!mounted) return;
+    setState(() {
+      _sonAramalar = son;
+      _favoriRotalar = fav;
+    });
+  }
+
+  void _kayitliRotaSec(KayitliRota rota) {
+    if (_yukleniyor || _konumAliniyor) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _cihazKonumu = null;
+      _konumDogrulugu = null;
+      _konumAlinmaZamani = null;
+      _baslangicKoordinati = null;
+      _hedefKoordinati = null;
+      _basSecim = null;
+      _hedefSecim = null;
+      _baslangic.text = rota.baslangic;
+      _hedef.text = rota.hedef;
+      _sonuc = null;
+      _mesaj = null;
+    });
+  }
+
+  Future<void> _mevcutRotayiFavoriYap() async {
+    final bas = _baslangic.text.trim();
+    final hedef = _hedef.text.trim();
+    if (bas.isEmpty || hedef.isEmpty) return;
+
+    final guncel = await _gecmisDeposu.favoriDegistir(
+      _favoriRotalar,
+      KayitliRota(baslangic: bas, hedef: hedef),
+    );
+    if (!mounted) return;
+    setState(() => _favoriRotalar = guncel);
+  }
+
+  Widget _bolumBasligi(
+    String baslik,
+    int adet, {
+    VoidCallback? onTemizle,
+  }) {
+    return Row(
+      children: [
+        Text(
+          baslik,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+            color: _kTextMuted,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+          decoration: BoxDecoration(
+            color: _kSurfaceAlt,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: _kBorder),
+          ),
+          child: Text(
+            '$adet',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: _kTextMuted,
+            ),
+          ),
+        ),
+        const Spacer(),
+        if (onTemizle != null)
+          TextButton.icon(
+            onPressed: onTemizle,
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red.shade700,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+            label: const Text(
+              'Tümünü temizle',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _sekmeButonu({
+    required String etiket,
+    required int adet,
+    required bool secili,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+          decoration: BoxDecoration(
+            color: secili ? _kSurface : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: secili
+                ? const [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  etiket,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: secili ? FontWeight.w600 : FontWeight.w500,
+                    color: secili ? _kTextMain : _kTextMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: secili ? _kPrimarySoft : _kBorder.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$adet',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: secili ? _kPrimary : _kTextMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bosListeKutusu(IconData ikon, String baslik, String aciklama) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+      decoration: BoxDecoration(
+        color: _kSurfaceAlt,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _kBorder),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _kSurface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _kBorder),
+            ),
+            child: Icon(ikon, size: 22, color: _kTextMuted),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            baslik,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: _kTextMain,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            aciklama,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: _kTextMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kayitliRotaSatiri({
+    required KayitliRota rota,
+    required VoidCallback onTap,
+    required VoidCallback onFavoriToggle,
+    VoidCallback? onSil,
+  }) {
+    final favoriMi = _favoriRotalar.any((r) => r.ayniMi(rota));
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: favoriMi ? _kPrimarySoft.withValues(alpha: 0.45) : _kSurface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          hoverColor: _kPrimarySoft.withValues(alpha: 0.55),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: favoriMi
+                    ? _kPrimary.withValues(alpha: 0.28)
+                    : _kBorder,
+              ),
+            ),
+            child: Row(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: _kSurface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _kPrimary, width: 2),
+                      ),
+                    ),
+                    Container(
+                      width: 1.5,
+                      height: 15,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      color: _kInputBorder,
+                    ),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: _kPrimary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rota.baslangic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: _kTextMain,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        rota.hedef,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: _kTextMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: onFavoriToggle,
+                  tooltip: favoriMi ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    favoriMi
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    size: 20,
+                    color: favoriMi ? Colors.amber.shade700 : _kTextMuted,
+                  ),
+                ),
+                if (onSil != null)
+                  IconButton(
+                    onPressed: onSil,
+                    tooltip: 'Geçmişten sil',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 19,
+                      color: _kTextMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _kayitliRotalariAc() {
+    var aktifSekme = 0;
+
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Kayıtlı rotaları kapat',
+      barrierColor: const Color(0x520F172A),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (dialogContext, _, __) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final toplamSayi = _favoriRotalar.length + _sonAramalar.length;
+
+            Future<void> tumAramalariTemizle() async {
+              final guncel = await _gecmisDeposu.sonAramalariTemizle();
+              if (!mounted) return;
+              setState(() => _sonAramalar = guncel);
+              setSheetState(() {});
+            }
+
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 28,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 460,
+                    maxHeight: 560,
+                  ),
+                  child: Material(
+                    color: _kSurface,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      side: const BorderSide(color: _kBorder),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: _kPrimarySoft,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: const Icon(
+                                  Icons.bookmarks_rounded,
+                                  color: _kPrimary,
+                                  size: 19,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Kayıtlı rotalar',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: _kTextMain,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1),
+                                    Text(
+                                      'Tek dokunuşla güzergahı doldur',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: _kTextMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: IconButton(
+                                  onPressed: () => Navigator.pop(dialogContext),
+                                  tooltip: 'Kapat',
+                                  padding: EdgeInsets.zero,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: _kSurfaceAlt,
+                                    foregroundColor: _kTextMuted,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      side: const BorderSide(color: _kBorder),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (toplamSayi > 0)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: _kSurfaceAlt,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: _kBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  _sekmeButonu(
+                                    etiket: 'Tümü',
+                                    adet: toplamSayi,
+                                    secili: aktifSekme == 0,
+                                    onTap: () =>
+                                        setSheetState(() => aktifSekme = 0),
+                                  ),
+                                  _sekmeButonu(
+                                    etiket: 'Favoriler',
+                                    adet: _favoriRotalar.length,
+                                    secili: aktifSekme == 1,
+                                    onTap: () =>
+                                        setSheetState(() => aktifSekme = 1),
+                                  ),
+                                  _sekmeButonu(
+                                    etiket: 'Son aramalar',
+                                    adet: _sonAramalar.length,
+                                    secili: aktifSekme == 2,
+                                    onTap: () =>
+                                        setSheetState(() => aktifSekme = 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        const Divider(height: 1, color: _kBorder),
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (toplamSayi == 0)
+                                  _bosListeKutusu(
+                                    Icons.route_outlined,
+                                    'Henüz kayıtlı rota yok',
+                                    'Rota aradığında veya favoriye eklediğinde burada görünür.',
+                                  )
+                                else if (aktifSekme == 1 &&
+                                    _favoriRotalar.isEmpty)
+                                  _bosListeKutusu(
+                                    Icons.star_outline_rounded,
+                                    'Henüz favori rota yok',
+                                    'Sık kullandığın rotaların sağındaki yıldız ikonuna basarak ekleyebilirsin.',
+                                  )
+                                else if (aktifSekme == 2 &&
+                                    _sonAramalar.isEmpty)
+                                  _bosListeKutusu(
+                                    Icons.history_rounded,
+                                    'Henüz son arama yok',
+                                    'Yaptığın son rota aramaları otomatik olarak burada listelenir.',
+                                  )
+                                else ...[
+                                  if (aktifSekme != 2 &&
+                                      _favoriRotalar.isNotEmpty) ...[
+                                    if (aktifSekme == 0) ...[
+                                      _bolumBasligi(
+                                        'FAVORİ ROTALAR',
+                                        _favoriRotalar.length,
+                                      ),
+                                      const SizedBox(height: 10),
+                                    ],
+                                    for (final rota in _favoriRotalar)
+                                      _kayitliRotaSatiri(
+                                        rota: rota,
+                                        onTap: () {
+                                          Navigator.pop(dialogContext);
+                                          _kayitliRotaSec(rota);
+                                        },
+                                        onFavoriToggle: () async {
+                                          final guncel = await _gecmisDeposu
+                                              .favoriDegistir(
+                                                _favoriRotalar,
+                                                rota,
+                                              );
+                                          if (!mounted) return;
+                                          setState(
+                                            () => _favoriRotalar = guncel,
+                                          );
+                                          setSheetState(() {});
+                                        },
+                                      ),
+                                  ],
+                                  if (aktifSekme == 0 &&
+                                      _favoriRotalar.isNotEmpty &&
+                                      _sonAramalar.isNotEmpty)
+                                    const SizedBox(height: 8),
+                                  if (aktifSekme != 1 &&
+                                      _sonAramalar.isNotEmpty) ...[
+                                    _bolumBasligi(
+                                      'SON ARAMALAR',
+                                      _sonAramalar.length,
+                                      onTemizle: tumAramalariTemizle,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    for (final rota in _sonAramalar)
+                                      _kayitliRotaSatiri(
+                                        rota: rota,
+                                        onTap: () {
+                                          Navigator.pop(dialogContext);
+                                          _kayitliRotaSec(rota);
+                                        },
+                                        onFavoriToggle: () async {
+                                          final guncel = await _gecmisDeposu
+                                              .favoriDegistir(
+                                                _favoriRotalar,
+                                                rota,
+                                              );
+                                          if (!mounted) return;
+                                          setState(
+                                            () => _favoriRotalar = guncel,
+                                          );
+                                          setSheetState(() {});
+                                        },
+                                        onSil: () async {
+                                          final guncel = await _gecmisDeposu
+                                              .sonAramaSil(
+                                                _sonAramalar,
+                                                rota,
+                                              );
+                                          if (!mounted) return;
+                                          setState(
+                                            () => _sonAramalar = guncel,
+                                          );
+                                          setSheetState(() {});
+                                        },
+                                      ),
+                                  ],
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  void _oneriSec(bool baslangic, JsonMap aday) {
     if (_yukleniyor || _konumAliniyor) return;
 
     if (baslangic && _cihazKonumu != null) {
@@ -77,11 +773,11 @@ class _RotaEkraniState extends State<RotaEkrani> {
     setState(() {
       if (baslangic) {
         _baslangicKoordinati = null;
-        _basSecim = Map<String, dynamic>.from(aday);
+        _basSecim = JsonMap.from(aday);
         _baslangic.text = aday['ad'].toString();
       } else {
         _hedefKoordinati = null;
-        _hedefSecim = Map<String, dynamic>.from(aday);
+        _hedefSecim = JsonMap.from(aday);
         _hedef.text = aday['ad'].toString();
       }
 
@@ -90,7 +786,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     });
   }
 
-  void _durakSec(bool baslangic, Map<String, dynamic> durak) {
+  void _durakSec(bool baslangic, JsonMap durak) {
     final kod = durak['durak_kodu']?.toString();
 
     if (kod == null || kod.isEmpty || _yukleniyor || _konumAliniyor) {
@@ -107,10 +803,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
     _rotaAra();
   }
 
-  Map<String, dynamic> _nesne(dynamic deger) {
-    return deger is Map
-        ? Map<String, dynamic>.from(deger)
-        : <String, dynamic>{};
+  JsonMap _nesne(dynamic deger) {
+    return deger is Map ? JsonMap.from(deger) : <String, dynamic>{};
   }
 
   List<dynamic> _liste(dynamic deger) {
@@ -135,7 +829,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     };
   }
 
-  List<Map<String, dynamic>> _secimDuraklari(Map<String, dynamic> konum) {
+  List<JsonMap> _secimDuraklari(JsonMap konum) {
     final oneriler = _liste(konum['durak_onerileri']);
 
     final kaynak = oneriler.isNotEmpty
@@ -143,7 +837,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         : _liste(konum['ayni_adli_duraklar']);
 
     return kaynak
-        .whereType<Map>()
+        .whereType()
         .map((d) => _nesne(d))
         .where(
           (d) =>
@@ -154,9 +848,9 @@ class _RotaEkraniState extends State<RotaEkrani> {
         .toList();
   }
 
-  List<Map<String, dynamic>> _yerAdaylari(Map<String, dynamic> konum) {
+  List<JsonMap> _yerAdaylari(JsonMap konum) {
     return _liste(konum['yer_adaylari'])
-        .whereType<Map>()
+        .whereType()
         .map((y) => _nesne(y))
         .where(
           (y) =>
@@ -167,7 +861,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
         .toList();
   }
 
-  bool _secimGerekiyor(Map<String, dynamic> konum, String tercih, int? yerId) {
+  bool _secimGerekiyor(JsonMap konum, String tercih, int? yerId) {
     if (yerId == null &&
         konum['cozum_turu'] == 'yer_secimi_gerekli' &&
         _yerAdaylari(konum).isNotEmpty) {
@@ -183,9 +877,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     return _secimDuraklari(konum).isNotEmpty;
   }
 
-  List<Map<String, dynamic>> _ayniAdliDurakGruplari(
-    List<Map<String, dynamic>> duraklar,
-  ) {
+  List<JsonMap> _ayniAdliDurakGruplari(List<JsonMap> duraklar) {
     String adAnahtari(String ad) {
       var temiz = ad.replaceAll('İ', 'i').replaceAll('I', 'i').toLowerCase();
 
@@ -209,7 +901,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
           .replaceAll(RegExp(r'\s+'), ' ');
     }
 
-    final gruplar = <String, Map<String, dynamic>>{};
+    final gruplar = <String, JsonMap>{};
 
     for (final durak in duraklar) {
       final kod = durak['durak_kodu']?.toString() ?? '';
@@ -238,7 +930,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
     }).toList();
   }
 
-  Future<String?> _konumSec(String baslik, Map<String, dynamic> konum) {
+  Future<String?> _konumSec(String baslik, JsonMap konum) {
     final ad = konum['anlasilan_yer']?.toString() ?? 'Bu yer';
 
     final koordinat = _nesne(konum['adres_koordinati']);
@@ -613,61 +1305,144 @@ class _RotaEkraniState extends State<RotaEkrani> {
     });
   }
 
-  Widget _konumKontrolleri() {
+  Widget _baslangicAraclari() {
     final nokta = _cihazKonumu;
     final dogruluk = _konumDogrulugu;
     final zaman = _konumAlinmaZamani;
 
+    final gpsButon = OutlinedButton.icon(
+      onPressed: _yukleniyor || _konumAliniyor ? null : _konumumuAl,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: nokta != null ? _kPrimarySoft : _kSurfaceAlt,
+        foregroundColor: _kPrimary,
+        side: BorderSide(
+          color: nokta != null ? _kPrimary.withValues(alpha: 0.35) : _kBorder,
+        ),
+      ),
+      icon: const Icon(Icons.my_location, size: 18),
+      label: Text(
+        _konumAliniyor
+            ? 'Konum alınıyor…'
+            : nokta == null
+            ? 'Konumumu kullan'
+            : 'Konumumu yenile',
+      ),
+    );
+
+    final haritaButon = OutlinedButton.icon(
+      onPressed: _yukleniyor || _konumAliniyor
+          ? null
+          : _haritadanBaslangicSec,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: _baslangicKoordinati != null
+            ? _kPrimarySoft
+            : _kSurfaceAlt,
+        foregroundColor: _baslangicKoordinati != null ? _kPrimary : _kTextMain,
+        side: BorderSide(
+          color: _baslangicKoordinati != null
+              ? _kPrimary.withValues(alpha: 0.35)
+              : _kBorder,
+        ),
+      ),
+      icon: const Icon(Icons.map_outlined, size: 18),
+      label: Text(
+        _baslangicKoordinati == null
+            ? 'Haritadan başlangıç seç'
+            : 'Haritadan seçilen başlangıcı değiştir',
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlinedButton.icon(
-          onPressed: _yukleniyor || _konumAliniyor ? null : _konumumuAl,
-          icon: const Icon(Icons.my_location),
-          label: Text(
-            _konumAliniyor
-                ? 'Konum alınıyor…'
-                : nokta == null
-                ? 'Konumumu kullan'
-                : 'Konumumu yenile',
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 460) {
+              return Row(
+                children: [
+                  Expanded(child: gpsButon),
+                  const SizedBox(width: 8),
+                  Expanded(child: haritaButon),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                gpsButon,
+                const SizedBox(height: 8),
+                haritaButon,
+              ],
+            );
+          },
         ),
         if (nokta != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Konum: ${nokta['enlem']!.toStringAsFixed(6)}, '
-            '${nokta['boylam']!.toStringAsFixed(6)}',
-          ),
-          Text(
-            dogruluk == null
-                ? 'Konum doğruluğu bildirilmedi.'
-                : 'Bildirilen konum doğruluğu: yaklaşık ±${dogruluk.ceil()} m.',
-          ),
-          if (zaman != null)
-            Text(
-              'Ölçüm saati: ${zaman.hour.toString().padLeft(2, '0')}:'
-              '${zaman.minute.toString().padLeft(2, '0')}. '
-              'Hareket ettiysen konumunu yenile.',
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: _kPrimarySoft.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _kPrimary.withValues(alpha: 0.25)),
             ),
-          if (dogruluk == null || dogruluk > 400)
-            const Text(
-              'Konum belirsizliği yüksek olabilir. 400 m arama çevresi '
-              'gerçek konumunu kapsamıyor olabilir; konumu yenileyebilir '
-              'veya başlangıcı elle yazabilirsin.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Konum: ${nokta['enlem']!.toStringAsFixed(6)}, '
+                  '${nokta['boylam']!.toStringAsFixed(6)}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _kTextMain,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  dogruluk == null
+                      ? 'Konum doğruluğu bildirilmedi.'
+                      : 'Bildirilen konum doğruluğu: yaklaşık ±${dogruluk.ceil()} m.',
+                  style: const TextStyle(fontSize: 12, color: _kTextMuted),
+                ),
+                if (zaman != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Ölçüm saati: ${zaman.hour.toString().padLeft(2, '0')}:'
+                    '${zaman.minute.toString().padLeft(2, '0')}. '
+                    'Hareket ettiysen konumunu yenile.',
+                    style: const TextStyle(fontSize: 12, color: _kTextMuted),
+                  ),
+                ],
+                if (dogruluk == null || dogruluk > 400) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Konum belirsizliği yüksek olabilir. 400 m arama çevresi '
+                    'gerçek konumunu kapsamıyor olabilir; konumu yenileyebilir '
+                    'veya başlangıcı elle yazabilirsin.',
+                    style: TextStyle(fontSize: 12, color: _kTextMuted),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: _yukleniyor || _konumAliniyor
+                      ? null
+                      : () => _konumuBirak(),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('Konumu kaldır, başlangıcı elle yaz'),
+                ),
+              ],
             ),
-          TextButton(
-            onPressed: _yukleniyor || _konumAliniyor
-                ? null
-                : () => _konumuBirak(),
-            child: const Text('Konumu kaldır, başlangıcı elle yaz'),
           ),
         ],
       ],
     );
   }
 
-
-Future<void> _haritadanBaslangicSec() async {
+  Future<void> _haritadanBaslangicSec() async {
     if (_yukleniyor || _konumAliniyor) return;
 
     FocusScope.of(context).unfocus();
@@ -707,7 +1482,7 @@ Future<void> _haritadanBaslangicSec() async {
     });
   }
 
-Future<void> _haritadanHedefSec() async {
+  Future<void> _haritadanHedefSec() async {
     if (_yukleniyor || _konumAliniyor) return;
 
     FocusScope.of(context).unfocus();
@@ -942,7 +1717,7 @@ Future<void> _haritadanHedefSec() async {
 
         final veri = jsonDecode(utf8.decode(cevap.bodyBytes));
 
-        if (veri is! Map<String, dynamic>) {
+        if (veri is! JsonMap) {
           throw const FormatException();
         }
 
@@ -1089,6 +1864,20 @@ Future<void> _haritadanHedefSec() async {
               : veri['mesaj']?.toString() ?? 'Arama tamamlandı.';
         });
 
+        if (cihazKonumu == null &&
+            baslangicKoordinati == null &&
+            hedefKoordinati == null &&
+            basAd.isNotEmpty &&
+            hedefAd.isNotEmpty) {
+          final guncelSon = await _gecmisDeposu.sonAramaEkle(
+            _sonAramalar,
+            KayitliRota(baslangic: basAd, hedef: hedefAd),
+          );
+          if (mounted) {
+            setState(() => _sonAramalar = guncelSon);
+          }
+        }
+
         break;
       }
     } on TimeoutException {
@@ -1164,19 +1953,49 @@ Future<void> _haritadanHedefSec() async {
       satirlar.add('Konum çözümlenemedi.');
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(satirlar.join('\n')),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: _kSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            alan == 'baslangic'
+                ? Icons.trip_origin_rounded
+                : Icons.place_rounded,
+            size: 17,
+            color: _kPrimary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              satirlar.join('\n'),
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.35,
+                color: _kTextMain,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _erisimMesafesi(Map<String, dynamic> durak, String aciklama) {
+  Widget _erisimMesafesi(JsonMap durak, String aciklama) {
     if (durak['alan_icinde'] == true) {
       return const Padding(
         padding: EdgeInsets.only(top: 6),
         child: Text(
           'Durak, seçilen yerin harita alanı içinde. '
           'Belirli binaya yürüyüş mesafesi hesaplanmadı.',
+          style: TextStyle(fontSize: 12.5, color: _kTextMuted),
         ),
       );
     }
@@ -1192,13 +2011,14 @@ Future<void> _haritadanHedefSec() async {
       child: Text(
         '$aciklama yaklaşık ${mesafe.round()} m '
         '(kuş uçuşu; yürüyüş mesafesi değildir).',
+        style: const TextStyle(fontSize: 12.5, color: _kTextMuted),
       ),
     );
   }
 
-  Widget _binisSecenekleri(Map<String, dynamic> secenek) {
+  Widget _binisSecenekleri(JsonMap secenek) {
     final adaylar = _liste(secenek['uygun_binis_duraklari'])
-        .whereType<Map>()
+        .whereType()
         .map((d) => _nesne(d))
         .where((d) => (d['durak_kodu']?.toString() ?? '').isNotEmpty)
         .toList();
@@ -1216,11 +2036,15 @@ Future<void> _haritadanHedefSec() async {
 
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: const Text('Binebileceğin diğer duraklar'),
+      title: const Text(
+        'Binebileceğin diğer duraklar',
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      ),
       subtitle: Text(
         aktarmali
             ? 'Karttaki aktarma noktasına ulaşabilen duraklar.'
             : 'Karttaki iniş durağına ulaşabilen duraklar.',
+        style: const TextStyle(fontSize: 12.5, color: _kTextMuted),
       ),
       children: [
         const Padding(
@@ -1228,11 +2052,12 @@ Future<void> _haritadanHedefSec() async {
           child: Text(
             'Başlangıç alanına uyan duraklar listelenir. '
             'Bir durak seçersen rota yeniden hesaplanır.',
+            style: TextStyle(fontSize: 12.5, color: _kTextMuted),
           ),
         ),
         for (final d in adaylar)
           ListTile(
-            leading: const Icon(Icons.location_on_outlined),
+            leading: const Icon(Icons.location_on_outlined, color: _kPrimary),
             title: Text(_durakAdi(d)),
             subtitle:
                 d['durak_kodu'].toString() ==
@@ -1249,7 +2074,28 @@ Future<void> _haritadanHedefSec() async {
     );
   }
 
-  Widget _rotaKarti(Map<String, dynamic> secenek) {
+  Widget _adimSatiri(Widget icerik) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            margin: const EdgeInsets.only(top: 6, right: 10),
+            decoration: const BoxDecoration(
+              color: _kPrimary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Expanded(child: icerik),
+        ],
+      ),
+    );
+  }
+
+  Widget _rotaKarti(JsonMap secenek) {
     final aktarmali = _sonuc?['sonuc_turu'] == 'tek_aktarma';
     final birinci = _nesne(secenek['birinci_hat']);
     final ikinci = _nesne(secenek['ikinci_hat']);
@@ -1259,7 +2105,7 @@ Future<void> _haritadanHedefSec() async {
     final mesafe = aktarma['yaklasik_mesafe_metre'];
 
     final uygunInisler = _liste(secenek['uygun_inis_duraklari'])
-        .whereType<Map>()
+        .whereType()
         .map((d) => _nesne(d))
         .toList();
 
@@ -1284,76 +2130,200 @@ Future<void> _haritadanHedefSec() async {
     }
 
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: _kSurface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: _kBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(baslik, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(aktarmali ? 'Tek aktarmalı yolculuk' : 'Aktarmasız yolculuk'),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _kPrimary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.directions_bus_rounded,
+                        color: Colors.white,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        baslik,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _kPrimarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    aktarmali ? 'Tek aktarmalı yolculuk' : 'Aktarmasız yolculuk',
+                    style: const TextStyle(
+                      color: _kPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             const Text(
               'Bu seçenek aşağıdaki biniş ve iniş duraklarını kullanır. '
               'Hat, yazdığın yerin önünden geçmeyebilir. '
               'Duraklara erişim için yürümen gerekebilir.',
+              style: TextStyle(fontSize: 12.5, color: _kTextMuted, height: 1.35),
             ),
-            const SizedBox(height: 16),
-            Text('1. Biniş durağına git: ${durakEtiketi(binis)}'),
-            _erisimMesafesi(binis, 'Başlangıcın harita noktasından bu durağa'),
-            const SizedBox(height: 12),
-            Text(
-              aktarmali
-                  ? '2. ${birinci['hat_kodu']} hattına bin '
-                        '— ${_yon(birinci['yon'])}'
-                  : '2. $baslik hattına bin '
-                        '— ${_yon(secenek['yon'])}',
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Divider(height: 1, color: _kBorder),
+            ),
+            _adimSatiri(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '1. Biniş durağına git: ${durakEtiketi(binis)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: _kTextMain,
+                    ),
+                  ),
+                  _erisimMesafesi(
+                    binis,
+                    'Başlangıcın harita noktasından bu durağa',
+                  ),
+                ],
+              ),
+            ),
+            _adimSatiri(
+              Text(
+                aktarmali
+                    ? '2. ${birinci['hat_kodu']} hattına bin '
+                          '— ${_yon(birinci['yon'])}'
+                    : '2. $baslik hattına bin '
+                          '— ${_yon(secenek['yon'])}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: _kPrimary,
+                ),
+              ),
             ),
             if (aktarmali) ...[
-              const SizedBox(height: 12),
-              Text(
-                '3. Aktarma için in: '
-                '${durakEtiketi(aktarma['inilecek_durak'])}',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '4. İkinci biniş durağına git: '
-                '${durakEtiketi(aktarma['binilecek_durak'])}',
-              ),
-              if (mesafe is num && mesafe.isFinite && mesafe >= 0)
+              _adimSatiri(
                 Text(
-                  'Duraklar arası yaklaşık ${mesafe.round()} m '
-                  '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
+                  '3. Aktarma için in: '
+                  '${durakEtiketi(aktarma['inilecek_durak'])}',
+                  style: const TextStyle(color: _kTextMain),
                 ),
-              const SizedBox(height: 12),
-              Text(
-                '5. ${ikinci['hat_kodu']} hattına bin '
-                '— ${_yon(ikinci['yon'])}',
+              ),
+              _adimSatiri(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '4. İkinci biniş durağına git: '
+                      '${durakEtiketi(aktarma['binilecek_durak'])}',
+                      style: const TextStyle(color: _kTextMain),
+                    ),
+                    if (mesafe is num && mesafe.isFinite && mesafe >= 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Duraklar arası yaklaşık ${mesafe.round()} m '
+                          '(kuş uçuşu; yürüyüş yolu doğrulanmadı).',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: _kTextMuted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _adimSatiri(
+                Text(
+                  '5. ${ikinci['hat_kodu']} hattına bin '
+                  '— ${_yon(ikinci['yon'])}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: _kPrimary,
+                  ),
+                ),
               ),
             ],
-            const SizedBox(height: 12),
-            Text(
-              '${aktarmali ? 6 : 3}. İniş durağında in: '
-              '${durakEtiketi(inis)}',
+            _adimSatiri(
+              Text(
+                '${aktarmali ? 6 : 3}. İniş durağında in: '
+                '${durakEtiketi(inis)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                  color: _kTextMain,
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
-            Text('${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.'),
-            _erisimMesafesi(inis, 'Bu duraktan hedefin harita noktasına'),
-            const SizedBox(height: 12),
+            _adimSatiri(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${aktarmali ? 7 : 4}. İniş durağından hedefe devam et.',
+                    style: const TextStyle(color: _kTextMain),
+                  ),
+                  _erisimMesafesi(
+                    inis,
+                    'Bu duraktan hedefin harita noktasına',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
             const Text(
               'Gösterilen mesafeler yürüyüş rotası değildir. '
               'Yaya geçitleri, girişler ve yol engelleri hesaplanmadı.',
+              style: TextStyle(fontSize: 12, color: _kTextMuted),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('Haritada göster'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RotaHaritasi(
-                    secenek: secenek,
-                    baslangic: _nesne(_sonuc?['baslangic']),
-                    hedef: _nesne(_sonuc?['hedef']),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.map_outlined, color: _kPrimary),
+                label: const Text('Haritada göster'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RotaHaritasi(
+                      secenek: secenek,
+                      baslangic: _nesne(_sonuc?['baslangic']),
+                      hedef: _nesne(_sonuc?['hedef']),
+                    ),
                   ),
                 ),
               ),
@@ -1362,11 +2332,17 @@ Future<void> _haritadanHedefSec() async {
             if (uygunInisler.length > 1)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: const Text('Bu hatla ulaşılabilen hedef durakları'),
+                title: const Text(
+                  'Bu hatla ulaşılabilen hedef durakları',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
                 children: [
                   for (final d in uygunInisler)
                     ListTile(
-                      leading: const Icon(Icons.location_on_outlined),
+                      leading: const Icon(
+                        Icons.location_on_outlined,
+                        color: _kPrimary,
+                      ),
                       title: Text(durakEtiketi(d)),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1396,6 +2372,7 @@ Future<void> _haritadanHedefSec() async {
   @override
   Widget build(BuildContext context) {
     final liste = _liste(_sonuc?['secenekler']);
+    final kayitliSayisi = _favoriRotalar.length + _sonAramalar.length;
 
     final anaSecenekler = liste
         .where(
@@ -1412,148 +2389,428 @@ Future<void> _haritadanHedefSec() async {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Akıllı Ulaşım Asistanı')),
+      appBar: AppBar(
+        toolbarHeight: 62,
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        title: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: _kPrimary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.directions_bus_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Akıllı Ulaşım Asistanı',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: _kTextMain,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        Text(
+                          'Malatya Toplu Taşıma Rota Planlayıcı',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: _kTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Tooltip(
+                    message: 'Favoriler ve son aramalar',
+                    child: Material(
+                      color: kayitliSayisi > 0 ? _kPrimarySoft : _kSurfaceAlt,
+                      borderRadius: BorderRadius.circular(11),
+                      child: InkWell(
+                        onTap: _kayitliRotalariAc,
+                        borderRadius: BorderRadius.circular(11),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: kayitliSayisi > 0
+                                  ? _kPrimary.withValues(alpha: 0.25)
+                                  : _kBorder,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.bookmarks_outlined,
+                                size: 17,
+                                color: _kPrimary,
+                              ),
+                              if (MediaQuery.of(context).size.width >= 440) ...[
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'Kayıtlı rotalar',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _kTextMain,
+                                  ),
+                                ),
+                              ],
+                              if (kayitliSayisi > 0) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6.5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _kPrimary,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '$kayitliSayisi',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: _kBorder),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
               children: [
-                Text(
-                  'Nereye gitmek istiyorsun?',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Yer veya durak adını yaz. '
-                  'Tam adres bilmen gerekmiyor.',
-                ),
-                const SizedBox(height: 20),
-                Form(
-                  key: _form,
-                  child: Column(
-                    children: [
-                      KonumAramaAlani(
-                        key: const ValueKey('baslangic-arama'),
-                        controller: _baslangic,
-                        baslik: 'Başlangıç',
-                        ipucu: 'Yer veya durak ara',
-                        ikon: Icons.trip_origin,
-                        secili: _basSecim,
-                        istemciOlustur: widget.istemciOlustur,
-                        enabled: !_yukleniyor && !_konumAliniyor,
-                        onChanged: (_) {
-                          _baslangicKoordinati = null;
-                          if (_cihazKonumu != null) {
-                            _konumuBirak(metniTemizle: false);
-                          }
-
-                          setState(() {
-                            _basSecim = null;
-                            _sonuc = null;
-                            _mesaj = null;
-                          });
-                        },
-                        onSec: (aday) => _oneriSec(true, aday),
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Başlangıç yerini yaz.'
-                            : null,
-                      ),
-                      const SizedBox(height: 8),
-                      _konumKontrolleri(),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _yukleniyor || _konumAliniyor
-                              ? null
-                              : _haritadanBaslangicSec,
-                          icon: const Icon(Icons.map_outlined),
-                          label: Text(
-                            _baslangicKoordinati == null
-                                ? 'Haritadan başlangıç seç'
-                                : 'Haritadan seçilen başlangıcı değiştir',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.center,
-                        child: TextButton.icon(
-                          onPressed: _yukleniyor || _konumAliniyor
-                              ? null
-                              : _yerDegistir,
-                          icon: const Icon(Icons.swap_vert),
-                          label: const Text('Başlangıç ve hedefi değiştir'),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      KonumAramaAlani(
-                        key: const ValueKey('hedef-arama'),
-                        controller: _hedef,
-                        baslik: 'Hedef',
-                        ipucu: 'Örnek: yurt, hastane, durak',
-                        ikon: Icons.place_outlined,
-                        secili: _hedefSecim,
-                        istemciOlustur: widget.istemciOlustur,
-                        enabled: !_yukleniyor && !_konumAliniyor,
-                        onChanged: (_) => setState(() {
-                          _hedefKoordinati = null;
-                          _hedefSecim = null;
-                          _sonuc = null;
-                          _mesaj = null;
-                        }),
-                        onSec: (aday) => _oneriSec(false, aday),
-                        textInputAction: TextInputAction.search,
-                        onFieldSubmitted: (_) => _rotaAra(),
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Hedef yerini yaz.'
-                            : null,
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _yukleniyor || _konumAliniyor
-                              ? null
-                              : _haritadanHedefSec,
-                          icon: const Icon(Icons.map_outlined),
-                          label: Text(
-                            _hedefKoordinati == null
-                                ? 'Haritadan hedef seç'
-                                : 'Haritadan seçilen hedefi değiştir',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _yukleniyor || _konumAliniyor
-                              ? null
-                              
-                              : _rotaAra,
-                          icon: const Icon(Icons.route),
-                          label: Text(_yukleniyor ? 'Aranıyor…' : 'Rota bul'),
-                        ),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _kSurface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _kBorder),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A0F172A),
+                        blurRadius: 20,
+                        offset: Offset(0, 6),
                       ),
                     ],
                   ),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Nereye gitmek istiyorsun?',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      color: _kTextMain,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Yer veya durak adını yaz. '
+                                    'Tam adres bilmen gerekmiyor.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: _kTextMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_baslangic.text.trim().isNotEmpty &&
+                                _hedef.text.trim().isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Builder(
+                                builder: (context) {
+                                  final favoriMi = _favoriRotalar.any(
+                                    (r) => r.ayniMi(
+                                      KayitliRota(
+                                        baslangic: _baslangic.text.trim(),
+                                        hedef: _hedef.text.trim(),
+                                      ),
+                                    ),
+                                  );
+                                  return FilledButton.tonalIcon(
+                                    onPressed: _yukleniyor || _konumAliniyor
+                                        ? null
+                                        : _mevcutRotayiFavoriYap,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: favoriMi
+                                          ? Colors.amber.shade50
+                                          : _kPrimarySoft,
+                                      foregroundColor: favoriMi
+                                          ? Colors.amber.shade900
+                                          : _kPrimary,
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    icon: Icon(
+                                      favoriMi
+                                          ? Icons.star_rounded
+                                          : Icons.star_border_rounded,
+                                      size: 17,
+                                      color: favoriMi
+                                          ? Colors.amber.shade700
+                                          : _kPrimary,
+                                    ),
+                                    label: Text(
+                                      favoriMi
+                                          ? 'Favorilerde kayıtlı'
+                                          : 'Favorilere ekle',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        KonumAramaAlani(
+                          key: const ValueKey('baslangic-arama'),
+                          controller: _baslangic,
+                          baslik: 'Başlangıç',
+                          ipucu: 'Yer veya durak ara',
+                          ikon: Icons.trip_origin,
+                          secili: _basSecim,
+                          istemciOlustur: widget.istemciOlustur,
+                          enabled: !_yukleniyor && !_konumAliniyor,
+                          onChanged: (_) {
+                            _baslangicKoordinati = null;
+                            if (_cihazKonumu != null) {
+                              _konumuBirak(metniTemizle: false);
+                            }
+
+                            setState(() {
+                              _basSecim = null;
+                              _sonuc = null;
+                              _mesaj = null;
+                            });
+                          },
+                          onSec: (aday) => _oneriSec(true, aday),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Başlangıç yerini yaz.'
+                              : null,
+                        ),
+                        const SizedBox(height: 8),
+                        _baslangicAraclari(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              const Expanded(
+                                child: Divider(height: 1, color: _kBorder),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: TextButton.icon(
+                                  onPressed: _yukleniyor || _konumAliniyor
+                                      ? null
+                                      : _yerDegistir,
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: _kPrimarySoft,
+                                    foregroundColor: _kPrimary,
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  icon: const Icon(Icons.swap_vert, size: 17),
+                                  label: const Text(
+                                    'Başlangıç ve hedefi değiştir',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const Expanded(
+                                child: Divider(height: 1, color: _kBorder),
+                              ),
+                            ],
+                          ),
+                        ),
+                        KonumAramaAlani(
+                          key: const ValueKey('hedef-arama'),
+                          controller: _hedef,
+                          baslik: 'Hedef',
+                          ipucu: 'Örnek: yurt, hastane, durak',
+                          ikon: Icons.place_outlined,
+                          secili: _hedefSecim,
+                          istemciOlustur: widget.istemciOlustur,
+                          enabled: !_yukleniyor && !_konumAliniyor,
+                          onChanged: (_) => setState(() {
+                            _hedefKoordinati = null;
+                            _hedefSecim = null;
+                            _sonuc = null;
+                            _mesaj = null;
+                          }),
+                          onSec: (aday) => _oneriSec(false, aday),
+                          textInputAction: TextInputAction.search,
+                          onFieldSubmitted: (_) => _rotaAra(),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Hedef yerini yaz.'
+                              : null,
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _yukleniyor || _konumAliniyor
+                                ? null
+                                : _haritadanHedefSec,
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: _hedefKoordinati != null
+                                  ? _kPrimarySoft
+                                  : _kSurfaceAlt,
+                              foregroundColor: _hedefKoordinati != null
+                                  ? _kPrimary
+                                  : _kTextMain,
+                              side: BorderSide(
+                                color: _hedefKoordinati != null
+                                    ? _kPrimary.withValues(alpha: 0.35)
+                                    : _kBorder,
+                              ),
+                            ),
+                            icon: const Icon(Icons.map_outlined, size: 18),
+                            label: Text(
+                              _hedefKoordinati == null
+                                  ? 'Haritadan hedef seç'
+                                  : 'Haritadan seçilen hedefi değiştir',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: FilledButton.icon(
+                            onPressed: _yukleniyor || _konumAliniyor
+                                ? null
+                                : _rotaAra,
+                            icon: const Icon(Icons.route),
+                            label: Text(_yukleniyor ? 'Aranıyor…' : 'Rota bul'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 if (_yukleniyor) ...[
-                  const SizedBox(height: 16),
-                  const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: const LinearProgressIndicator(minHeight: 5),
+                  ),
                 ],
                 if (_mesaj != null) ...[
-                  const SizedBox(height: 20),
-                  Text(_mesaj!),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _kSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _kBorder),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: _kPrimary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _mesaj!,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: _kTextMain,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
                 if (_sonuc != null) ...[
                   _anlasilanKonum('baslangic', 'Anlaşılan başlangıç'),
                   _anlasilanKonum('hedef', 'Anlaşılan hedef'),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
                 if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
                   const Padding(
@@ -1562,18 +2819,41 @@ Future<void> _haritadanHedefSec() async {
                       'Yer adıyla eşleşen biniş duraklarından seçenek '
                       'bulunamadı. Diğer biniş duraklarını aşağıdan '
                       'inceleyebilirsin.',
+                      style: TextStyle(color: _kTextMuted),
                     ),
                   ),
                 if (digerBinisler.isNotEmpty)
-                  ExpansionTile(
-                    title: const Text('Başka duraktan binilen seçenekler'),
-                    subtitle: const Text(
-                      'Başlangıç yeriyle aynı adı taşımayan bir durağa '
-                      'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
+                  Card(
+                    margin: EdgeInsets.zero,
+                    color: _kSurface,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: const BorderSide(color: _kBorder),
                     ),
-                    children: [
-                      ...digerBinisler.map((s) => _rotaKarti(_nesne(s))),
-                    ],
+                    clipBehavior: Clip.antiAlias,
+                    child: ExpansionTile(
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      title: const Text(
+                        'Başka duraktan binilen seçenekler',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        'Başlangıç yeriyle aynı adı taşımayan bir durağa '
+                        'gitmeyi gerektirir. Yürüyüş yolu doğrulanmadı.',
+                        style: TextStyle(fontSize: 12.5, color: _kTextMuted),
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(
+                        14,
+                        0,
+                        14,
+                        14,
+                      ),
+                      children: [
+                        ...digerBinisler.map((s) => _rotaKarti(_nesne(s))),
+                      ],
+                    ),
                   ),
                 if (liste.isNotEmpty)
                   const Padding(
@@ -1586,6 +2866,7 @@ Future<void> _haritadanHedefSec() async {
                       'Sefer saatlerinin aktarmaya uygunluğu '
                       'hesaplanmaz. Listelenen seçenekler '
                       'en hızlı rota garantisi vermez.',
+                      style: TextStyle(fontSize: 12.5, color: _kTextMuted),
                     ),
                   ),
               ],
