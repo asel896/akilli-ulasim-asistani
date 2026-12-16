@@ -173,6 +173,12 @@ def _duraklar(yer):
 
         alternatif = bool(satirlar)
 
+    if not satirlar:
+        for varyant in _bitisik_varyantlar(yer):
+            satirlar = list(durak_ara(varyant))
+            if satirlar:
+                break
+
     bulunan = {}
 
     for kod, ad, enlem, boylam in satirlar:
