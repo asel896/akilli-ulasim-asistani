@@ -1,6 +1,7 @@
 """Yerel katalog/durak önerileri. LLM/geocoding çağırmaz, koordinat önermez."""
 import re
 import unicodedata
+from collections import defaultdict
 from threading import Lock
 from time import monotonic
 
@@ -24,6 +25,26 @@ def normalize(metin):
     return " ".join(_KISALTMALAR.get(x, x) for x in re.findall(r"[a-z0-9]+", metin))
 
 
+def _durak_hatlarini_yukle(_sorgula):
+    durak_hatlari = defaultdict(list)
+    try:
+        satirlar = _sorgula("""
+            SELECT DISTINCT hd.durak_kodu, h.hat_kodu
+            FROM hat_duraklar hd
+            JOIN hatlar h ON h.hat_kodu = hd.hat_kodu
+            WHERE h.hizmet_turu IS DISTINCT FROM 'gorevli'
+            ORDER BY hd.durak_kodu, h.hat_kodu
+        """)
+        for durak_kodu, hat_kodu in satirlar:
+            kod = str(durak_kodu)
+            hat = str(hat_kodu)
+            if hat not in durak_hatlari[kod]:
+                durak_hatlari[kod].append(hat)
+    except Exception:
+        pass
+    return durak_hatlari
+
+
 def _kayitlari_yukle():
     global _onbellek, _yuklendi
     with _kilit:
@@ -37,6 +58,7 @@ def _kayitlari_yukle():
             FROM yerler y ORDER BY y.yer_id
         """)
         duraklar, _ = _duraklari_yukle()
+        durak_hatlari = _durak_hatlarini_yukle(_sorgula)
         sonuc = []
         for kimlik, ad, tur, alternatifler in yerler:
             sonuc.append({"tur": "yer", "yer_id": int(kimlik), "ad": ad,
@@ -44,10 +66,18 @@ def _kayitlari_yukle():
                           "_arama": [normalize(ad), normalize(tur),
                                      *(normalize(a) for a in (alternatifler or []))]})
         for kod, ad, *_ in duraklar:
+            kod_str = str(kod)
             temiz_ad = re.sub(r"^\s*\d+\s*[-–]\s*", "", str(ad)).strip()
-            sonuc.append({"tur": "durak", "durak_kodu": str(kod), "ad": temiz_ad,
-                          "aciklama": f"Otobüs durağı · Kod: {kod}",
-                          "_arama": [normalize(temiz_ad), normalize(kod)]})
+            hatlar = durak_hatlari.get(kod_str, [])
+            hat_metni = f" · Hatlar: {', '.join(hatlar)}" if hatlar else ""
+            sonuc.append({
+                "tur": "durak",
+                "durak_kodu": kod_str,
+                "ad": temiz_ad,
+                "hatlar": hatlar,
+                "aciklama": f"Otobüs durağı · Kod: {kod_str}{hat_metni}",
+                "_arama": [normalize(temiz_ad), normalize(kod_str)],
+            })
         _onbellek = tuple(sonuc)
         _yuklendi = monotonic()
         return _onbellek

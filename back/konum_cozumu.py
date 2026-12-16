@@ -29,6 +29,13 @@ _GENEL = {
     "battalgazi", "merkez", "turkiye",
 }
 
+_GOREV_EKLERI = {
+    "market", "marketi", "minimarket", "bakkal",
+    "avm", "merkez", "merkezi", "sube", "subesi",
+    "kafe", "cafe", "firin", "firini", "bufe", "bufesi",
+    "eczane", "eczanesi", "banka", "bankasi", "pazar", "pazari",
+}
+
 
 def _bos(yer, tercih):
     return {
@@ -42,6 +49,68 @@ def _bos(yer, tercih):
         "ayni_adli_duraklar": [],
         "geocoding_hatasi": None,
     }
+
+
+def _durak_hatlarini_ekle(durak_listesi):
+    if not durak_listesi:
+        return durak_listesi
+    kodlar = [str(d["durak_kodu"]) for d in durak_listesi if d.get("durak_kodu")]
+    if not kodlar:
+        return durak_listesi
+    try:
+        from db import baglanti_ac
+        with baglanti_ac() as baglanti:
+            satirlar = baglanti.execute(
+                """
+                SELECT DISTINCT hd.durak_kodu, h.hat_kodu
+                FROM hat_duraklar hd
+                JOIN hatlar h ON h.hat_kodu = hd.hat_kodu
+                WHERE hd.durak_kodu = ANY(%s::varchar[])
+                  AND h.hizmet_turu IS DISTINCT FROM 'gorevli'
+                ORDER BY hd.durak_kodu, h.hat_kodu
+                """,
+                (kodlar,),
+            ).fetchall()
+        hat_haritasi = {}
+        for d_kod, h_kod in satirlar:
+            hat_haritasi.setdefault(str(d_kod), []).append(str(h_kod))
+        for d in durak_listesi:
+            d["hatlar"] = hat_haritasi.get(str(d["durak_kodu"]), [])
+    except Exception:
+        for d in durak_listesi:
+            d.setdefault("hatlar", [])
+    return durak_listesi
+
+
+def _harita_adaylarini_genis_ara(yer):
+    """Önce doğrudan, bulunamazsa Malatya bağlamı ve sadeleşmiş adla harita adayı arar."""
+    metin = str(yer or "").strip()
+    if not metin:
+        return []
+
+    adaylar = adres_adaylarini_bul(metin)
+    if adaylar:
+        return adaylar
+
+    norm = metni_normalize_et(metin)
+    if "malatya" not in norm.split():
+        adaylar = adres_adaylarini_bul(f"{metin}, Malatya")
+        if adaylar:
+            return adaylar
+
+    # Sondaki genel işletme/mekân eklerini sadeleştirip tekrar dene
+    kelimeler = [
+        k for k in norm.split()
+        if k not in _GOREV_EKLERI and k != "malatya"
+    ]
+    if kelimeler:
+        sade = " ".join(kelimeler)
+        if sade != norm:
+            adaylar = adres_adaylarini_bul(f"{sade}, Malatya")
+            if adaylar:
+                return adaylar
+
+    return []
 
 
 def _duraklar(yer):
@@ -113,12 +182,12 @@ def _duraklar(yer):
 
         bulunan.setdefault(str(kod), kayit)
 
-    return list(bulunan.values())
-
+    return _durak_hatlarini_ekle(list(bulunan.values()))
 
 
 def _secim(yer, tercih, adaylar, duraklar):
     sonuc = _bos(yer, tercih)
+    duraklar = _durak_hatlarini_ekle(duraklar)
     toplam = len(adaylar) + len(duraklar)
 
     sonuc.update({
@@ -208,7 +277,7 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                     kayit = yer_getir(yer_id)
 
                     if kayit is not None:
-                        adaylar = adres_adaylarini_bul(kayit["ad"])
+                        adaylar = _harita_adaylarini_genis_ara(kayit["ad"])
 
                         if adaylar:
                             return _secim(
@@ -221,7 +290,7 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                 return sonuc, hata
 
             if not nokta["guncel"]:
-                adaylar = adres_adaylarini_bul(nokta["ad"])
+                adaylar = _harita_adaylarini_genis_ara(nokta["ad"])
 
                 ayni = [
                     aday
@@ -306,7 +375,7 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
             sonuc, hata = eski_cozum(yer, tercih, yer_id)
 
             if sonuc.get("cozum_turu") == "yer_secimi_gerekli":
-                sonuc["durak_onerileri"] = duraklar
+                sonuc["durak_onerileri"] = _durak_hatlarini_ekle(duraklar)
                 return sonuc, hata
 
             if sonuc.get("cozum_turu") in {
@@ -327,7 +396,7 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                 return sonuc, hata
 
             if len(yerler) == 1:
-                adaylar = adres_adaylarini_bul(
+                adaylar = _harita_adaylarini_genis_ara(
                     yerler[0]["ad"]
                 )
 
@@ -339,9 +408,6 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                         duraklar,
                     )
 
-            # Katalogdaki yerin harita konumu bulunamamış olsa da
-            # aynı adlı durak adaylarını kullanıcıya sun.
-            # Bina yerine otomatik durak seçme.
             if (
                 tercih == "otomatik"
                 and duraklar
@@ -359,7 +425,7 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
 
             return sonuc, hata
 
-        adaylar = adres_adaylarini_bul(yer)
+        adaylar = _harita_adaylarini_genis_ara(yer)
 
         duraklar = (
             _duraklar(yer)

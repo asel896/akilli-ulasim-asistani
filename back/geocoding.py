@@ -9,8 +9,6 @@ import re
 from threading import Lock
 import time
 
-import requests
-
 from arama_normalizasyonu import sayi_yazimini_birlestir
 from durak_eslestirme import benzerlik_maliyeti
 
@@ -20,10 +18,16 @@ NOMINATIM_URL = os.environ.get(
     "https://nominatim.openstreetmap.org/search",
 )
 
-USER_AGENT = "AkilliUlasimAsistani/1.2 (student project)"
+USER_AGENT = "AkilliUlasimAsistani/1.3 (student project)"
 
 _request_lock = Lock()
 _last_request_at = 0.0
+
+# Yaklaşık Malatya ili sınır kutusu (enlem, boylam)
+_MALATYA_LAT_MIN = 37.75
+_MALATYA_LAT_MAX = 39.35
+_MALATYA_LON_MIN = 36.95
+_MALATYA_LON_MAX = 39.55
 
 
 class GeocodingError(Exception):
@@ -74,7 +78,8 @@ _ESDEGERLER = {
 _ACIKLAMALAR = {
     "yeni", "hizmet", "binasi", "bina", "ve",
     "millet", "bahcesi", "kent", "parki",
-    "turbesi", "kulliyesi",
+    "turbesi", "kulliyesi", "ozel",
+    "market", "avm", "merkez", "merkezi",
 }
 
 _KURUM_TURLERI = {
@@ -100,7 +105,6 @@ def _ad_metni(metin):
         )
 
     return metin
-
 
 
 def _cekirdek(metin):
@@ -154,12 +158,12 @@ def _sorgular(adres, bilgi=None):
     sorgular.append({
         alan: ilk_ad,
         "state": "Malatya",
-        "country": "T\xfcrkiye",
+        "country": "Türkiye",
     })
 
     kok = _cekirdek(ilk_ad)
 
-    if kok != _ad_metni(ilk_ad):
+    if kok and kok != _ad_metni(ilk_ad):
         sorgular.append({
             "q": adresi_malatya_ile_tamamla(
                 ", ".join([kok] + baglam)
@@ -168,7 +172,24 @@ def _sorgular(adres, bilgi=None):
         sorgular.append({
             "amenity": kok,
             "state": "Malatya",
-            "country": "T\xfcrkiye",
+            "country": "Türkiye",
+        })
+
+    sade_kelimeler = [
+        k for k in norm.split()
+        if k not in {
+            "market", "marketi", "minimarket", "bakkal",
+            "avm", "merkez", "merkezi", "sube", "subesi",
+            "kafe", "cafe", "firin", "firini", "bufe", "bufesi",
+            "malatya",
+        }
+    ]
+    if sade_kelimeler and " ".join(sade_kelimeler) != norm:
+        sade_ad = " ".join(sade_kelimeler)
+        sorgular.append({
+            "q": adresi_malatya_ile_tamamla(
+                ", ".join([sade_ad] + baglam)
+            ),
         })
 
     sorgular.append({
@@ -187,7 +208,6 @@ def _sorgular(adres, bilgi=None):
         if anahtar not in gorulen:
             gorulen.add(anahtar)
             yield sorgu
-
 
 
 def _http_ara(parametreler, son_zaman=None):
@@ -220,23 +240,35 @@ def _http_ara(parametreler, son_zaman=None):
         hata.yeniden_deneme_saniye = sebep.yeniden_deneme_saniye
         raise hata from sebep
 
+
+def _malatya_icinde_mi(adres_detayi, enlem, boylam, display_name=""):
+    if isinstance(adres_detayi, dict):
+        ulke = str(adres_detayi.get("country_code", "")).lower()
+        if ulke and ulke != "tr":
+            return False
+
+        if any(
+            _temizle(adres_detayi.get(k, ""))
+            in {"malatya", "malatya ili"}
+            for k in ("state", "province", "county", "city")
+        ):
+            return True
+
+    if "malatya" in _temizle(display_name).split():
+        return True
+
+    return (
+        _MALATYA_LAT_MIN <= enlem <= _MALATYA_LAT_MAX
+        and _MALATYA_LON_MIN <= boylam <= _MALATYA_LON_MAX
+    )
+
+
 def _uygun_sonuc(sonuc):
     if not isinstance(sonuc, dict):
         return None
 
     adres = sonuc.get("address")
-
-    if not isinstance(adres, dict):
-        return None
-
-    if str(adres.get("country_code", "")).lower() != "tr":
-        return None
-
-    if not any(
-        _temizle(adres.get(k, ""))
-        in {"malatya", "malatya ili"}
-        for k in ("state", "province")
-    ):
+    if adres is not None and not isinstance(adres, dict):
         return None
 
     kategori = (
@@ -292,6 +324,10 @@ def _uygun_sonuc(sonuc):
     ):
         return None
 
+    display_name = str(sonuc.get("display_name", ""))
+    if not _malatya_icinde_mi(adres, enlem, boylam, display_name):
+        return None
+
     geojson = sonuc.get("geojson")
 
     if (
@@ -306,13 +342,9 @@ def _uygun_sonuc(sonuc):
         "boylam": boylam,
         "ad": str(
             sonuc.get("name")
-            or str(
-                sonuc.get("display_name", "")
-            ).split(",")[0]
+            or display_name.split(",")[0]
         ),
-        "bulunan_adres": str(
-            sonuc.get("display_name", "")
-        ),
+        "bulunan_adres": display_name,
         "kaynak": "OpenStreetMap Nominatim",
         "atif": "© OpenStreetMap contributors",
         "alan_geojson": geojson,
@@ -361,7 +393,6 @@ def _sirali_altkume(aranan, aday):
         any(x == y for y in kelimeler)
         for x in aranan
     )
-
 
 
 def _tur_uygun(adres, aday):
@@ -686,6 +717,11 @@ def _ad_uyumu(adres, aday, bilgi=None):
 
     sayilar = re.findall(r"\d+", aranan)
 
+    aranan_sade = [
+        k for k in aranan.split()
+        if k not in {"malatya", "ozel"}
+    ]
+
     for ad in _aday_adlari(aday):
         temiz = _ad_metni(ad)
 
@@ -699,9 +735,18 @@ def _ad_uyumu(adres, aday, bilgi=None):
         ):
             return "tam"
 
-        if _sirali_altkume(
-            aranan.split(),
-            temiz.split(),
+        if (
+            _sirali_altkume(
+                aranan.split(),
+                temiz.split(),
+            )
+            or (
+                len(aranan_sade) >= 2
+                and _sirali_altkume(
+                    aranan_sade,
+                    temiz.split(),
+                )
+            )
         ):
             return "eksik_ad"
 
@@ -726,7 +771,22 @@ def _ad_uyumu(adres, aday, bilgi=None):
         ) is not None:
             return "benzer"
 
-    return _katalog_uyumu(adres, aday, bilgi)
+    katalog = _katalog_uyumu(adres, aday, bilgi)
+    if katalog is not None:
+        return katalog
+
+    # Katalog bilgisi yokken ve kurum/cinsiyet/sayı uyuşmazlığı geçilmişse
+    # anlamlı ortak kelime varsa harita adayı olarak kabul et.
+    if not bilgi:
+        aday_kelimeler = set(_ad_metni(" ".join(_aday_adlari(aday))).split())
+        ozgun_aranan = {
+            k for k in aranan_sade
+            if k not in _KURUM_TURLERI and len(k) >= 3
+        }
+        if ozgun_aranan and (ozgun_aranan & aday_kelimeler):
+            return "harita_adayi"
+
+    return None
 
 
 def _ad_eslesiyor(adres, aday):

@@ -1118,8 +1118,43 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           "durak|${durak['durak_kodu']}",
                         );
                       },
-                      child: Text(
-                        '${_durakAdi(durak)} · ${durak['durak_kodu']}',
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${_durakAdi(durak)} · ${durak['durak_kodu']}',
+                            textAlign: TextAlign.center,
+                          ),
+                          if (_liste(durak['hatlar']).isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                for (final hat in _liste(durak['hatlar']))
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _kPrimarySoft,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      hat.toString(),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: _kPrimary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -2784,24 +2819,69 @@ class _RotaEkraniState extends State<RotaEkrani> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _kBorder),
                     ),
-                    child: Row(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: _kPrimary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _mesaj!,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: _kTextMain,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: _kPrimary,
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _mesaj!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: _kTextMain,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                        if (_mesaj!.contains(
+                              'Harita kaynağında uygun konum bulunamadı',
+                            ) ||
+                            _mesaj!.contains('Konum bulunamadı')) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (_mesaj!.startsWith('Başlangıç:'))
+                                OutlinedButton.icon(
+                                  onPressed: _yukleniyor || _konumAliniyor
+                                      ? null
+                                      : _haritadanBaslangicSec,
+                                  icon: const Icon(
+                                    Icons.map_outlined,
+                                    size: 17,
+                                    color: _kPrimary,
+                                  ),
+                                  label: const Text(
+                                    'Başlangıcı haritadan işaretle',
+                                  ),
+                                ),
+                              if (_mesaj!.startsWith('Hedef:'))
+                                OutlinedButton.icon(
+                                  onPressed: _yukleniyor || _konumAliniyor
+                                      ? null
+                                      : _haritadanHedefSec,
+                                  icon: const Icon(
+                                    Icons.map_outlined,
+                                    size: 17,
+                                    color: _kPrimary,
+                                  ),
+                                  label: const Text(
+                                    'Hedefi haritadan işaretle',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
