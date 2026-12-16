@@ -140,7 +140,6 @@ def hesapla(
     kayitlar,
     limit=5,
     aktarma_limiti=150,
-    
 ):
     bas = {
         str(d["durak_kodu"]): d
@@ -150,7 +149,6 @@ def hesapla(
         str(d["durak_kodu"]): d
         for d in hedef
     }
-
 
     yollar = defaultdict(list)
 
@@ -194,13 +192,15 @@ def hesapla(
 
         if not sirali:
             mesaj = (
-                "Belirlenen erişim alanlarında doğrudan "
-                "veya tek aktarmalı rota bulunamadı."
+                "Belirlenen erişim alanlarında doğrudan, "
+                "tek aktarmalı veya iki aktarmalı rota bulunamadı."
             )
         elif tur == "dogrudan":
             mesaj = "Aktarmasız seçenekler bulundu."
-        else:
+        elif tur == "tek_aktarma":
             mesaj = "Tek aktarmalı seçenek bulundu."
+        else:
+            mesaj = "İki aktarmalı seçenek bulundu."
 
         return {
             "basarili": bool(sirali),
@@ -427,7 +427,6 @@ def hesapla(
                 if uzaklik > aktarma_limiti:
                     continue
 
-            
                 for a1, (_, (b, t1)) in ilk_hatlar.items():
                     for a2, (_, (t2, i)) in ikinci[k2].items():
                         if (
@@ -496,12 +495,119 @@ def hesapla(
                             },
                         )
 
-    return _durak_alternatiflerini_ekle(
-        sonuc("tek_aktarma", bulunan),
-        bas,
-        bit,
-        yollar,
-    )
+    if bulunan:
+        return _durak_alternatiflerini_ekle(
+            sonuc("tek_aktarma", bulunan),
+            bas,
+            bit,
+            yollar,
+        )
+
+    # 2 AKTARMA: yalnızca 0 ve 1 aktarma boş döndüğünde çalışır
+    iki_bulunan = {}
+    grid_ilk = defaultdict(list)
+    for kod in ilk:
+        grid_ilk[hucre(noktalar[kod])].append(kod)
+
+    def yakin_kodlar(k, hedef_grid):
+        h = hucre(noktalar[k])
+        sonuclar = []
+        for ofset in product((-1, 0, 1), repeat=3):
+            komsu = tuple(h[j] + ofset[j] for j in range(3))
+            for k2 in hedef_grid.get(komsu, []):
+                u = mesafe(noktalar[k], noktalar[k2])
+                if u <= aktarma_limiti:
+                    sonuclar.append((k2, u))
+        return sonuclar
+
+    for a2, yol2 in yollar.items():
+        orta_binis = []
+        orta_inis = []
+        for t in yol2:
+            if t[1] not in noktalar:
+                continue
+            yk_ilk = yakin_kodlar(t[1], grid_ilk)
+            if yk_ilk:
+                orta_binis.append((t, yk_ilk))
+            yk_son = yakin_kodlar(t[1], grid)
+            if yk_son:
+                orta_inis.append((t, yk_son))
+
+        for t2_binis, yk_ilk in orta_binis:
+            for t2_inis, yk_son in orta_inis:
+                if t2_binis[0] >= t2_inis[0]:
+                    continue
+
+                for k1, u1 in yk_ilk:
+                    for a1, (_, (b, t1)) in ilk[k1].items():
+                        if a1[0] == a2[0]:
+                            continue
+                        for k3, u2 in yk_son:
+                            for a3, (_, (t3, i)) in ikinci[k3].items():
+                                if (
+                                    a3[0] == a2[0]
+                                    or a3[0] == a1[0]
+                                    or b[1] == i[1]
+                                ):
+                                    continue
+
+                                bd, id_ = bas[b[1]], bit[i[1]]
+                                aralik = (
+                                    (t1[0] - b[0])
+                                    + (t2_inis[0] - t2_binis[0])
+                                    + (i[0] - t3[0])
+                                )
+                                toplam_uzaklik = u1 + u2
+                                skor = (
+                                    aralik,
+                                    erisim(bd) + erisim(id_) + toplam_uzaklik,
+                                    k1,
+                                    t2_binis[1],
+                                    t2_inis[1],
+                                    k3,
+                                )
+                                anahtar = (
+                                    a1[0],
+                                    a1[2],
+                                    a2[0],
+                                    a2[2],
+                                    a3[0],
+                                    a3[2],
+                                )
+                                if (
+                                    anahtar in iki_bulunan
+                                    and iki_bulunan[anahtar][0] <= skor
+                                ):
+                                    continue
+
+                                iki_bulunan[anahtar] = (
+                                    skor,
+                                    {
+                                        "binis_duragi": durak(bd),
+                                        "inis_duragi": durak(id_),
+                                        "birinci_hat": hat_verisi(a1, b[0], t1[0]),
+                                        "ikinci_hat": hat_verisi(a2, t2_binis[0], t2_inis[0]),
+                                        "ucuncu_hat": hat_verisi(a3, t3[0], i[0]),
+                                        "aktarmalar": [
+                                            {
+                                                "inilecek_durak": {"durak_kodu": k1},
+                                                "binilecek_durak": {"durak_kodu": t2_binis[1]},
+                                                "yaklasik_mesafe_metre": round(u1, 2),
+                                            },
+                                            {
+                                                "inilecek_durak": {"durak_kodu": t2_inis[1]},
+                                                "binilecek_durak": {"durak_kodu": k3},
+                                                "yaklasik_mesafe_metre": round(u2, 2),
+                                            },
+                                        ],
+                                        "toplam_durak_araligi": aralik,
+                                        "toplam_erisim_ve_aktarma_mesafesi_metre": toplam(
+                                            bd, id_, toplam_uzaklik
+                                        ),
+                                    },
+                                )
+
+    return sonuc("iki_aktarma", iki_bulunan)
 
 
 def rota_bul(bas, hedef, limit=5):
@@ -536,6 +642,11 @@ def rota_bul(bas, hedef, limit=5):
         if isinstance(d, dict)
     }
 
+    for s in cevap["secenekler"]:
+        for ak in s.get("aktarmalar", []):
+            for alan in ("inilecek_durak", "binilecek_durak"):
+                kodlar.add(ak[alan]["durak_kodu"])
+
     if kodlar:
         adlar = dict(
             _sorgula(
@@ -549,12 +660,14 @@ def rota_bul(bas, hedef, limit=5):
         )
 
         for s in cevap["secenekler"]:
-            for alan in (
-                "inilecek_durak",
-                "binilecek_durak",
-            ):
-                d = s["aktarma"][alan]
-                d["durak_adi"] = adlar[d["durak_kodu"]]
+            if "aktarma" in s:
+                for alan in ("inilecek_durak", "binilecek_durak"):
+                    d = s["aktarma"][alan]
+                    d["durak_adi"] = adlar[d["durak_kodu"]]
+            for ak in s.get("aktarmalar", []):
+                for alan in ("inilecek_durak", "binilecek_durak"):
+                    d = ak[alan]
+                    d["durak_adi"] = adlar[d["durak_kodu"]]
 
     return cevap
 
@@ -671,3 +784,30 @@ def _durak_alternatiflerini_ekle(cevap, bas, bit, yollar):
             )
 
     return cevap
+
+
+def yakin_duraklari_genislet(adaylar, tum_duraklar, max_mesafe=250):
+    if len(adaylar) != 1:
+        return adaylar
+    tek = adaylar[0]
+    if tek.get("enlem") is None or tek.get("boylam") is None:
+        return adaylar
+    merkez = (float(tek["enlem"]), float(tek["boylam"]))
+    mevcut = {str(d["durak_kodu"]) for d in adaylar}
+    genis = list(adaylar)
+    for kod, ad, lat, lon in tum_duraklar:
+        if str(kod) in mevcut or lat is None or lon is None:
+            continue
+        u = mesafe(merkez, (float(lat), float(lon)))
+        if u <= max_mesafe:
+            genis.append(
+                {
+                    "durak_kodu": str(kod),
+                    "durak_adi": ad,
+                    "enlem": float(lat),
+                    "boylam": float(lon),
+                    "mesafe_metre": u,
+                    "alan_icinde": False,
+                }
+            )
+    return genis
