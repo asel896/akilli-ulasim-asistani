@@ -13,7 +13,12 @@ from rota_api import router as rota_router, _duraklari_yukle, Koordinat
 from konum_onerileri import router as konum_oneri_router
 from durak_grubu import durak_grubunu_coz
 
-from rota_motoru import adaylari_bul, rota_bul, yakin_duraklari_genislet
+from rota_motoru import (
+    adaylari_bul,
+    mesafe,
+    rota_bul,
+    yakin_duraklari_genislet,
+)
 
 from adres_coz import (
     adresleri_coz,
@@ -934,14 +939,57 @@ def harita_koordinatlarini_ekle(veri, satirlar):
     return ekle(veri)
 
 
+def koordinattan_genis_durak_bul(
+    cozum: dict,
+    satirlar: list,
+    yaricaplar: tuple[int, ...] = (1000, 1500, 2000),
+    max_durak: int = 5,
+) -> tuple[list[dict], int | None]:
+    """İlk aramada durak bulunamazsa koordinat çevresinde daha geniş yarıçapta durak arar."""
+    koord = (cozum or {}).get("adres_koordinati") or {}
+    try:
+        enlem = float(koord["enlem"])
+        boylam = float(koord["boylam"])
+    except (KeyError, TypeError, ValueError):
+        return [], None
+
+    gorulen: dict[str, dict] = {}
+    for satir in satirlar:
+        try:
+            kod, ad, d_enlem, d_boylam = satir
+            kod = str(kod).strip()
+            d_enlem = float(d_enlem)
+            d_boylam = float(d_boylam)
+        except (TypeError, ValueError):
+            continue
+
+        if not kod or kod in gorulen:
+            continue
+
+        uzaklik = mesafe(enlem, boylam, d_enlem, d_boylam)
+        gorulen[kod] = {
+            "durak_kodu": kod,
+            "durak_adi": ad or "",
+            "enlem": d_enlem,
+            "boylam": d_boylam,
+            "mesafe_metre": round(uzaklik, 1),
+        }
+
+    for yaricap in yaricaplar:
+        bulunanlar = [d for d in gorulen.values() if d["mesafe_metre"] <= yaricap]
+        if bulunanlar:
+            bulunanlar.sort(key=lambda x: x["mesafe_metre"])
+            return bulunanlar[:max_durak], yaricap
+
+    return [], None
+
+
 @app.post(
     "/rota/dogal-dil",
     tags=["Backend ve Rota"],
     summary="Doğal dildeki yolculuk isteğinden rota bul",
 )
 def dogal_dilden_rota(istek: DogalDilRotaIstegi):
-    from rota_motoru import adaylari_bul, rota_bul
-
     baslama = perf_counter()
 
     if not istek.soru.strip():
@@ -1270,6 +1318,25 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
         istek.yaricap_metre,
     )
 
+    bas_yaricap_notu = None
+    son_yaricap_notu = None
+
+    if not bas:
+        bas, bas_yaricap = koordinattan_genis_durak_bul(baslangic, satirlar)
+        if bas_yaricap:
+            bas_yaricap_notu = (
+                f"Başlangıç çevresinde ilk yarıçapta durak bulunamadığı için "
+                f"{bas_yaricap} m çevresindeki duraklar arandı."
+            )
+
+    if not son:
+        son, son_yaricap = koordinattan_genis_durak_bul(hedef, satirlar)
+        if son_yaricap:
+            son_yaricap_notu = (
+                f"Hedef çevresinde ilk yarıçapta durak bulunamadığı için "
+                f"{son_yaricap} m çevresindeki duraklar arandı."
+            )
+
     from durak_secimi import binis_adaylarini_isaretle
 
     bas = binis_adaylarini_isaretle(baslangic, bas)
@@ -1296,9 +1363,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                     "Erişim mesafeleri kuş uçuşudur."
                 )
             )
-
-    from rota_motoru import mesafe
-
 
     bas_onceki = len(bas)
     son_onceki = len(son)
@@ -1336,6 +1400,13 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             "Hedefte tek durak eşleşmesi olduğu için 250 m çevresindeki "
             "yakın/karşı yön duraklar da değerlendirildi."
         )
+
+    notlar = [
+        n
+        for n in (bas_yaricap_notu, son_yaricap_notu, genisletme_notu)
+        if n
+    ]
+    genisletme_notu = " ".join(notlar) if notlar else None
 
     return bitir(
         {

@@ -153,23 +153,41 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
       ),
     );
 
-    final aktarma = _nesne(widget.secenek['aktarma']);
+    final aktarmalar = [];
+    final hamAktarmalar = widget.secenek['aktarmalar'];
+    if (hamAktarmalar is List && hamAktarmalar.isNotEmpty) {
+      for (final item in hamAktarmalar) {
+        final m = _nesne(item);
+        if (m.isNotEmpty) {
+          aktarmalar.add(m);
+        }
+      }
+    } else {
+      final tekAktarma = _nesne(widget.secenek['aktarma']);
+      if (tekAktarma.isNotEmpty) {
+        aktarmalar.add(tekAktarma);
+      }
+    }
 
-    if (aktarma.isNotEmpty) {
+    for (var i = 0; i < aktarmalar.length; i++) {
+      final ak = aktarmalar[i];
+      final no = aktarmalar.length > 1 ? '${i + 1}. ' : '';
+      final renk = i == 0 ? Colors.orange : Colors.teal;
+
       ekle(
-        'Aktarma için iniş',
-        aktarma['inilecek_durak'],
-        Colors.orange,
+        '${no}Aktarma için iniş',
+        ak['inilecek_durak'],
+        renk,
         Icons.transfer_within_a_station,
       );
 
       ekle(
-        'İkinci araca biniş',
-        aktarma['binilecek_durak'],
-        Colors.orange,
+        '${no}Sonraki araca biniş',
+        ak['binilecek_durak'],
+        renk,
         Icons.directions_bus,
         altYazi: metreMetni(
-          aktarma['yaklasik_mesafe_metre'],
+          ak['yaklasik_mesafe_metre'],
           'Aktarma için ~{m} m yürüme',
         ),
       );
@@ -203,8 +221,15 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
   Future<void> _cizgileriYukle() async {
     final secenek = widget.secenek;
     final etaplar = secenek['birinci_hat'] is Map
-        ? [_nesne(secenek['birinci_hat']), _nesne(secenek['ikinci_hat'])]
+        ? [
+            _nesne(secenek['birinci_hat']),
+            _nesne(secenek['ikinci_hat']),
+            if (secenek['ucuncu_hat'] is Map) _nesne(secenek['ucuncu_hat']),
+          ]
         : [secenek];
+
+    const renkler = [Colors.indigo, Colors.deepOrange, Colors.teal];
+    const renkAdlari = ['mavi', 'turuncu', 'yeşil'];
 
     for (var i = 0; i < etaplar.length; i++) {
       final etap = etaplar[i];
@@ -292,11 +317,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
           '${parcalar.fold<int>(0, (toplam, p) => toplam + p.length)} nokta',
         );
 
-        final renk = tamHat
-            ? Colors.grey
-            : i == 0
-            ? Colors.indigo
-            : Colors.deepOrange;
+        final renk = tamHat ? Colors.grey : renkler[i % renkler.length];
 
         for (final noktalar in parcalar) {
           _cizgiNoktalari.addAll(noktalar);
@@ -320,7 +341,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
                     'GRİ ÇİZGİ HATTIN TAMAMI. '
                     '${veri['mesaj'] ?? ''}'
               : '$kod / $yon: '
-                    '${i == 0 ? "mavi" : "turuncu"} yolculuk bölümü.',
+                    '${renkAdlari[i % renkAdlari.length]} yolculuk bölümü.',
         );
       } catch (hata, iz) {
         debugPrint('Harita cizgi hatasi: $hata');
