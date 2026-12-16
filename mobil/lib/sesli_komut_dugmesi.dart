@@ -89,7 +89,7 @@ class _SesliKomutDugmesiState extends State<SesliKomutDugmesi> {
       setState(() => _dinliyor = true);
 
       await _konusma.listen(
-        localeId: 'tr_TR',
+        listenOptions: stt.SpeechListenOptions(localeId: 'tr_TR'),
         onResult: (sonuc) {
           if (!mounted || !sonuc.finalResult) return;
 
@@ -127,7 +127,6 @@ class _SesliKomutDugmesiState extends State<SesliKomutDugmesi> {
       }
     }
   }
-
 
   @override
   void didUpdateWidget(covariant SesliKomutDugmesi oldWidget) {

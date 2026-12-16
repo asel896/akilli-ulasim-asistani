@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -99,20 +98,12 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
     final istemci = (widget.istemciOlustur ?? http.Client.new)();
 
     try {
-      final uri = apiUri('/konum/oneriler').replace(
-        queryParameters: {
-          'q': temiz,
-          'limit': '8',
-        },
-      );
+      final uri = apiUri('/konum/oneriler')
+          .replace(queryParameters: {'q': temiz, 'limit': '8'});
 
-      final yanit = await istemci
-          .get(uri)
-          .timeout(const Duration(seconds: 6));
+      final yanit = await istemci.get(uri).timeout(const Duration(seconds: 6));
 
-      if (!mounted ||
-          istekNo != _istekSayaci ||
-          yanit.statusCode != 200) {
+      if (!mounted || istekNo != _istekSayaci || yanit.statusCode != 200) {
         return;
       }
 
@@ -127,9 +118,7 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
       final bulunan = hamListe
           .whereType()
           .map((e) => Map<String, dynamic>.from(e))
-          .where(
-            (e) => (e['ad']?.toString().trim() ?? '').isNotEmpty,
-          )
+          .where((e) => (e['ad']?.toString().trim() ?? '').isNotEmpty)
           .toList();
 
       if (!mounted || istekNo != _istekSayaci) return;
@@ -161,9 +150,7 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
 
     if (hatlar.isEmpty) {
       final aciklama = oneri['aciklama']?.toString() ?? '';
-      final eslesme = RegExp(
-        r'Hatlar:\s*([^\n]+)',
-      ).firstMatch(aciklama);
+      final eslesme = RegExp(r'Hatlar:\s*([^\n]+)').firstMatch(aciklama);
 
       if (eslesme != null) {
         for (final parca in eslesme.group(1)!.split(',')) {
@@ -235,9 +222,7 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: const Color(0xFFE2E8F0),
-              ),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x140F172A),
@@ -250,16 +235,13 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
               shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: _oneriler.length,
-              separatorBuilder: (_, __) => const Divider(
-                height: 1,
-                color: Color(0xFFF1F5F9),
-              ),
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
               itemBuilder: (context, index) {
                 final oneri = _oneriler[index];
                 final tur = oneri['tur']?.toString() ?? 'yer';
                 final ad = oneri['ad']?.toString() ?? '';
-                final aciklama =
-                    oneri['aciklama']?.toString() ?? '';
+                final aciklama = oneri['aciklama']?.toString() ?? '';
                 final hatlar = _oneriHatlariniCikar(oneri);
 
                 return InkWell(

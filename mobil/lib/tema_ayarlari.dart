@@ -93,10 +93,7 @@ ThemeData temaOlustur({required bool koyu}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: r.surfaceAlt,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 13,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: r.inputBorder),
@@ -122,13 +119,8 @@ ThemeData temaOlustur({required bool koyu}) {
       style: FilledButton.styleFrom(
         backgroundColor: r.primary,
         foregroundColor: koyu ? const Color(0xFF042F2E) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        textStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -137,13 +129,8 @@ ThemeData temaOlustur({required bool koyu}) {
         backgroundColor: r.surfaceAlt,
         side: BorderSide(color: r.border),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        textStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 13,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
       ),
     ),
   );

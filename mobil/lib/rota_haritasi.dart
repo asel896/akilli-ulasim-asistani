@@ -517,8 +517,7 @@ class _RotaHaritasiState extends State<RotaHaritasi> {
                         ),
                         children: [
                           TileLayer(
-                            urlTemplate:
-                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'tr.akilliulasim.mobil',
                             maxNativeZoom: 19,
                             errorTileCallback: (tile, error, stackTrace) =>
@@ -730,8 +729,7 @@ class _HaritadanKonumSecEkraniState extends State<HaritadanKonumSecEkrani> {
 
   @override
   Widget build(BuildContext context) {
-    final merkez =
-        widget.baslangicMerkezi ?? const LatLng(38.3489, 38.3095);
+    final merkez = widget.baslangicMerkezi ?? const LatLng(38.3489, 38.3095);
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.baslik)),
@@ -739,9 +737,7 @@ class _HaritadanKonumSecEkraniState extends State<HaritadanKonumSecEkrani> {
         children: [
           const Padding(
             padding: EdgeInsets.all(12),
-            child: Text(
-              'Haritada bir noktaya dokun, sonra alttan onayla.',
-            ),
+            child: Text('Haritada bir noktaya dokun, sonra alttan onayla.'),
           ),
           Expanded(
             child: Stack(
@@ -834,8 +830,8 @@ class _HaritadanKonumSecEkraniState extends State<HaritadanKonumSecEkrani> {
                       _secilen == null
                           ? 'Henüz nokta seçilmedi.'
                           : 'Seçilen: '
-                              '${_secilen!.latitude.toStringAsFixed(6)}, '
-                              '${_secilen!.longitude.toStringAsFixed(6)}',
+                                '${_secilen!.latitude.toStringAsFixed(6)}, '
+                                '${_secilen!.longitude.toStringAsFixed(6)}',
                     ),
                   ),
                   FilledButton.icon(

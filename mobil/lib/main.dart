@@ -449,7 +449,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
       barrierLabel: 'Kayıtlı rotaları kapat',
       barrierColor: const Color(0x66020617),
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (dialogContext, _, __) {
+      pageBuilder: (dialogContext, _, _) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             final toplamSayi = _favoriRotalar.length + _sonAramalar.length;
@@ -1028,19 +1028,15 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 const SizedBox(height: 16),
                 const Text('Bulunan otobüs durakları:'),
                 const SizedBox(height: 4),
-                const Text(
-                  'Rozetler, ilgili duraktan geçen hatları gösterir.',
-                ),
-                if (
-                  ad.toLowerCase().contains('üniversite') ||
-                  ad.toLowerCase().contains('universite') ||
-                  RegExp(r'\buni\b', caseSensitive: false).hasMatch(ad) ||
-                  yerAdaylari.any((yer) {
-                    final isim = (yer['ad'] ?? '').toString().toLowerCase();
-                    return isim.contains('üniversite') ||
-                        isim.contains('universite');
-                  })
-                ) ...[
+                const Text('Rozetler, ilgili duraktan geçen hatları gösterir.'),
+                if (ad.toLowerCase().contains('üniversite') ||
+                    ad.toLowerCase().contains('universite') ||
+                    RegExp(r'\buni\b', caseSensitive: false).hasMatch(ad) ||
+                    yerAdaylari.any((yer) {
+                      final isim = (yer['ad'] ?? '').toString().toLowerCase();
+                      return isim.contains('üniversite') ||
+                          isim.contains('universite');
+                    })) ...[
                   const SizedBox(height: 4),
                   const Text('Bu hatlar kampüs içine girmeyebilir.'),
                 ],
@@ -1698,12 +1694,10 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   'hedef_koordinati': hedefKoordinati,
                 if (!_tekSatirModu && hedefKoordinati == null)
                   'hedef_metni': hedefAd,
-                if (basDurakKodu != null) 'baslangic_durak_kodu': basDurakKodu,
-                if (hedefDurakKodu != null) 'hedef_durak_kodu': hedefDurakKodu,
-                if (basDurakKodlari != null)
-                  'baslangic_durak_kodlari': basDurakKodlari,
-                if (hedefDurakKodlari != null)
-                  'hedef_durak_kodlari': hedefDurakKodlari,
+                'baslangic_durak_kodu': ?basDurakKodu,
+                'hedef_durak_kodu': ?hedefDurakKodu,
+                'baslangic_durak_kodlari': ?basDurakKodlari,
+                'hedef_durak_kodlari': ?hedefDurakKodlari,
                 'baslangic_turu': basTercih,
                 'hedef_turu': hedefTercih,
                 'baslangic_yer_id': basYerId,
@@ -1841,7 +1835,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 ? {
                     'tur': 'durak_grubu',
                     'durak_kodlari': List<String>.from(
-                      basDurakKodlari ?? const <String>[],
+                      basDurakKodlari
                     ),
                     'ad': basAd,
                   }
@@ -1855,7 +1849,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                 ? {
                     'tur': 'durak_grubu',
                     'durak_kodlari': List<String>.from(
-                      hedefDurakKodlari ?? const <String>[],
+                      hedefDurakKodlari
                     ),
                     'ad': hedefAd,
                   }

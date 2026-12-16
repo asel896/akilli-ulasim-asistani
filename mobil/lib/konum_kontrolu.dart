@@ -9,13 +9,20 @@ bool konumZamaniGecerli(DateTime olcum, DateTime simdi) {
 void konumOlcumunuDogrula(Position konum, DateTime simdi) {
   final lat = konum.latitude;
   final lon = konum.longitude;
-  if (!lat.isFinite || !lon.isFinite || lat.abs() > 90 || lon.abs() > 180 ||
+  if (!lat.isFinite ||
+      !lon.isFinite ||
+      lat.abs() > 90 ||
+      lon.abs() > 180 ||
       (lat == 0 && lon == 0)) {
-    throw Exception('Geçerli konum alınamadı. Yeniden dene veya başlangıcı elle yaz.');
+    throw Exception(
+      'Geçerli konum alınamadı. Yeniden dene veya başlangıcı elle yaz.',
+    );
   }
   if (!konumZamaniGecerli(konum.timestamp, simdi)) {
-    throw Exception('Konum ölçümü güncel değil. Cihaz saatini kontrol edip '
-      'Konumumu kullan düğmesiyle yeniden dene.');
+    throw Exception(
+      'Konum ölçümü güncel değil. Cihaz saatini kontrol edip '
+      'Konumumu kullan düğmesiyle yeniden dene.',
+    );
   }
 }
 

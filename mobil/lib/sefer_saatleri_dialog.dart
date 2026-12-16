@@ -63,9 +63,8 @@ class _SeferSaatleriDialogState extends State<_SeferSaatleriDialog> {
     final yon = hat['yon'] ?? 'gidis';
 
     try {
-      final uri = apiUri('/hat/$kod/saatler').replace(
-        queryParameters: {'yon': yon, 'gun': _seciliGun},
-      );
+      final uri = apiUri('/hat/$kod/saatler')
+          .replace(queryParameters: {'yon': yon, 'gun': _seciliGun});
       final cevap = await http.get(uri).timeout(const Duration(seconds: 15));
 
       if (!mounted) return;
@@ -163,7 +162,7 @@ class _SeferSaatleriDialogState extends State<_SeferSaatleriDialog> {
                 const SizedBox(height: 10),
               ],
               DropdownButtonFormField<String>(
-                value: _seciliGun,
+                initialValue: _seciliGun,
                 decoration: const InputDecoration(
                   labelText: 'Gün',
                   isDense: true,
