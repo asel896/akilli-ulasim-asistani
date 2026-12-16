@@ -1,0 +1,543 @@
+TESTTEN ÖNCE KONTROL EDİLECEK BEKLENTİLER
+
+STADYUM -> 11023
+VİLLAKENT BULGURLU -> 10948, 11027
+BATTALGAZİ ERKEK YURDU -> 10947, 11028
+BAHÇEBAŞI TOKİ -> 10946, 11029
+POLİS EVİ -> 11030
+ORDUZU PINARBAŞI -> 10944, 11031
+MİŞMİŞ PARK FUAR ALANI -> 10943, 11032
+SEYRANTEPE -> 11033, 12209
+MALATYA ANADOLU LİSESİ -> 10942, 11034
+YILDIZTEPE -> 10941, 11035
+YUSUF ÖZAL CAD. 1 -> 10177, 10249
+YUSUF ÖZAL CAD. 2 -> 10176, 10250
+YUSUF ÖZAL CAD. 3 -> 10175, 10251
+YUSUF ÖZAL CAD. 4 -> 10252, 10253
+İNDERESİ 1 -> 13325
+YUSUF ÖZAL CAD. 5 -> 13323, 13326
+YUSUF ÖZAL CAD. 6 -> 13322, 13327
+KANALBOYU CAD. 1 -> 10465, 12803, 13321
+KANALBOYU CAD. 2 -> 10466, 13320, 13328
+KANALBOYU CAD. 3 -> 10467, 12774, 13319
+ASPUZU CAD. 1 -> 13313, 13334
+ASPUZU CAD. 2 -> 13316, 13331
+ASPUZU CAD. 3 -> 13317, 13330
+ASPUZU CAD. 4 -> 13318, 13329
+KUYU ÖNÜ MEZARLIK -> 13315, 13332
+KUYU ÖNÜ İTFAİYE -> 13314, 13333
+İBN-İ SİNA İLKOKULU -> 13312, 13335
+SAAT KULESİ -> 12399, 12415
+YAZIHAN 1 -> 10053, 10115
+YAZIHAN 10 -> 10062, 10063, 10106
+YAZIHAN 11 -> 10105
+YAZIHAN 2 -> 10054, 10114
+YAZIHAN 3 -> 10055, 10113
+YAZIHAN 4 -> 10056, 10112
+GÖVÜK YOL AYRIMI -> 10069, 10098
+TOHMA KÖPRÜSÜ 1 -> 10050, 10118
+TOHMA KÖPRÜSÜ 2 -> 10051, 10117
+TEİAŞ TRAFO -> 10070, 10097
+DEMOKRASİ CAD. -> 10075, 10092
+DRİJAN BULVARI -> 10073, 10094
+YAZIHAN İLÇE JANDARMA -> 10071, 10096
+
+T001 [normal]
+YUSUF ÖZAL CADDESİ 1 durağından ASPUZU CADDESİ 4 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf1"}
+Hedef: {"tur": "durak", "yer": "aspuzu4"}
+
+T002 [normal]
+Başlangıcım YUSUF ÖZAL CADDESİ 2, hedefim KUYU ÖNÜ MEZARLIK. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "yusuf2"}
+Hedef: {"tur": "durak", "yer": "mezarlik"}
+
+T003 [normal]
+YUSUF ÖZAL CADDESİ 3 konumundan çıkacağım, KUYU ÖNÜ İTFAİYE konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf3"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T004 [normal]
+Nereden: YUSUF ÖZAL CADDESİ 4. Nereye: İBN-İ SİNA İLKOKULU. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf4"}
+Hedef: {"tur": "durak", "yer": "ibnisina"}
+
+T005 [normal]
+SAAT KULESİ durağına ulaşmak istiyorum; şu an İNDERESİ 1 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "inderesi"}
+Hedef: {"tur": "durak", "yer": "saat"}
+
+T006 [normal]
+YUSUF ÖZAL CADDESİ 5 durağından YAZIHAN 1 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf5"}
+Hedef: {"tur": "durak", "yer": "yazihan1"}
+
+T007 [normal]
+Başlangıcım YUSUF ÖZAL CADDESİ 6, hedefim YAZIHAN 10. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "yusuf6"}
+Hedef: {"tur": "durak", "yer": "yazihan10"}
+
+T008 [normal]
+KANALBOYU CADDESİ 1 konumundan çıkacağım, YAZIHAN 11 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "kanal1"}
+Hedef: {"tur": "durak", "yer": "yazihan11"}
+
+T009 [normal]
+Nereden: KANALBOYU CADDESİ 2. Nereye: YAZIHAN 2. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "kanal2"}
+Hedef: {"tur": "durak", "yer": "yazihan2"}
+
+T010 [normal]
+YAZIHAN 3 durağına ulaşmak istiyorum; şu an KANALBOYU CADDESİ 3 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "kanal3"}
+Hedef: {"tur": "durak", "yer": "yazihan3"}
+
+T011 [kisaltma]
+Yusuf Özal Cd. 3 durağından KUYU ÖNÜ İTFAİYE durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "yusuf3"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T012 [kisaltma]
+Kanalboyu Cd. 2 durağından SAAT KULESİ durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "kanal2"}
+Hedef: {"tur": "durak", "yer": "saat"}
+
+T013 [kisaltma]
+Aspuzu Cd. 4 durağından KUYU ÖNÜ MEZARLIK durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "aspuzu4"}
+Hedef: {"tur": "durak", "yer": "mezarlik"}
+
+T014 [kisaltma]
+İbn-i Sina İlkok. durağından GÖVÜK YOL AYRIMI durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "ibnisina"}
+Hedef: {"tur": "durak", "yer": "govuk"}
+
+T015 [kisaltma]
+Mişmiş Pk. Fuar Alanı durağından POLİS EVİ durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "mismis"}
+Hedef: {"tur": "durak", "yer": "polis_evi"}
+
+T016 [kisaltma]
+Malatya Anadolu Lis. durağından YUSUF ÖZAL CADDESİ 1 durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "anadolu_lisesi"}
+Hedef: {"tur": "durak", "yer": "yusuf1"}
+
+T017 [kisaltma]
+Battalgazi Erkek Yrd. durağından TOHMA KÖPRÜSÜ 1 durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "erkek_yurdu"}
+Hedef: {"tur": "durak", "yer": "tohma1"}
+
+T018 [kisaltma]
+Orduzu Pınarb. durağından DEMOKRASİ CADDESİ durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "orduzu"}
+Hedef: {"tur": "durak", "yer": "demokrasi"}
+
+T019 [kisaltma]
+Yazıhan İlçe Jand. durağından KANALBOYU CADDESİ 3 durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "jandarma"}
+Hedef: {"tur": "durak", "yer": "kanal3"}
+
+T020 [kisaltma]
+TEİAŞ Trafo durağından YUSUF ÖZAL CADDESİ 5 durağına nasıl gidebilirim?
+Başlangıç: {"tur": "durak", "yer": "teias"}
+Hedef: {"tur": "durak", "yer": "yusuf5"}
+
+T021 [turkce_karaktersiz]
+kanalboyu caddesi 3 konumundan cikacagim, seyrantepe konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "kanal3"}
+Hedef: {"tur": "durak", "yer": "seyrantepe"}
+
+T022 [turkce_karaktersiz]
+nereden: aspuzu caddesi 1. nereye: malatya anadolu lisesi. yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "aspuzu1"}
+Hedef: {"tur": "durak", "yer": "anadolu_lisesi"}
+
+T023 [turkce_karaktersiz]
+yildiztepe duragina ulasmak istiyorum; su an aspuzu caddesi 2 duragindayim.
+Başlangıç: {"tur": "durak", "yer": "aspuzu2"}
+Hedef: {"tur": "durak", "yer": "yildiztepe"}
+
+T024 [turkce_karaktersiz]
+aspuzu caddesi 3 duragindan yusuf ozal caddesi 1 duragina nasil giderim?
+Başlangıç: {"tur": "durak", "yer": "aspuzu3"}
+Hedef: {"tur": "durak", "yer": "yusuf1"}
+
+T025 [turkce_karaktersiz]
+baslangicim aspuzu caddesi 4, hedefim yusuf ozal caddesi 2. nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "aspuzu4"}
+Hedef: {"tur": "durak", "yer": "yusuf2"}
+
+T026 [turkce_karaktersiz]
+kuyu onu mezarlik konumundan cikacagim, yusuf ozal caddesi 3 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "mezarlik"}
+Hedef: {"tur": "durak", "yer": "yusuf3"}
+
+T027 [turkce_karaktersiz]
+nereden: kuyu onu itfaiye. nereye: yusuf ozal caddesi 4. yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "itfaiye"}
+Hedef: {"tur": "durak", "yer": "yusuf4"}
+
+T028 [turkce_karaktersiz]
+inderesi 1 duragina ulasmak istiyorum; su an ibn-i sina ilkokulu duragindayim.
+Başlangıç: {"tur": "durak", "yer": "ibnisina"}
+Hedef: {"tur": "durak", "yer": "inderesi"}
+
+T029 [turkce_karaktersiz]
+saat kulesi duragindan yusuf ozal caddesi 5 duragina nasil giderim?
+Başlangıç: {"tur": "durak", "yer": "saat"}
+Hedef: {"tur": "durak", "yer": "yusuf5"}
+
+T030 [turkce_karaktersiz]
+baslangicim yazihan 1, hedefim yusuf ozal caddesi 6. nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "yazihan1"}
+Hedef: {"tur": "durak", "yer": "yusuf6"}
+
+T031 [turkce_karaktersiz]
+yazihan 10 konumundan cikacagim, kanalboyu caddesi 1 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yazihan10"}
+Hedef: {"tur": "durak", "yer": "kanal1"}
+
+T032 [turkce_karaktersiz]
+nereden: yazihan 11. nereye: kanalboyu caddesi 2. yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yazihan11"}
+Hedef: {"tur": "durak", "yer": "kanal2"}
+
+T033 [turkce_karaktersiz]
+kanalboyu caddesi 3 duragina ulasmak istiyorum; su an yazihan 2 duragindayim.
+Başlangıç: {"tur": "durak", "yer": "yazihan2"}
+Hedef: {"tur": "durak", "yer": "kanal3"}
+
+T034 [turkce_karaktersiz]
+yazihan 3 duragindan aspuzu caddesi 1 duragina nasil giderim?
+Başlangıç: {"tur": "durak", "yer": "yazihan3"}
+Hedef: {"tur": "durak", "yer": "aspuzu1"}
+
+T035 [turkce_karaktersiz]
+baslangicim yazihan 4, hedefim aspuzu caddesi 2. nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "yazihan4"}
+Hedef: {"tur": "durak", "yer": "aspuzu2"}
+
+T036 [turkce_karaktersiz]
+govuk yol ayrimi konumundan cikacagim, aspuzu caddesi 3 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "govuk"}
+Hedef: {"tur": "durak", "yer": "aspuzu3"}
+
+T037 [turkce_karaktersiz]
+nereden: tohma koprusu 1. nereye: aspuzu caddesi 4. yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "tohma1"}
+Hedef: {"tur": "durak", "yer": "aspuzu4"}
+
+T038 [turkce_karaktersiz]
+kuyu onu mezarlik duragina ulasmak istiyorum; su an tohma koprusu 2 duragindayim.
+Başlangıç: {"tur": "durak", "yer": "tohma2"}
+Hedef: {"tur": "durak", "yer": "mezarlik"}
+
+T039 [turkce_karaktersiz]
+teias trafo duragindan kuyu onu itfaiye duragina nasil giderim?
+Başlangıç: {"tur": "durak", "yer": "teias"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T040 [turkce_karaktersiz]
+baslangicim demokrasi caddesi, hedefim ibn-i sina ilkokulu. nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "demokrasi"}
+Hedef: {"tur": "durak", "yer": "ibnisina"}
+
+T041 [yazim_hatali]
+Stadyom duragindan yildiztepe duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "stadyum"}
+Hedef: {"tur": "durak", "yer": "yildiztepe"}
+
+T042 [yazim_hatali]
+Vılakent Bulgurlu duragindan polis evi duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "villakent"}
+Hedef: {"tur": "durak", "yer": "polis_evi"}
+
+T043 [yazim_hatali]
+Seyranteppe duragindan kuyu onu itfaiye duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "seyrantepe"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T044 [yazim_hatali]
+Mismis Park Fuar Alni duragindan kuyu onu mezarlik duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "mismis"}
+Hedef: {"tur": "durak", "yer": "mezarlik"}
+
+T045 [yazim_hatali]
+Malatya Anadlu Lisesi duragindan saat kulesi duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "anadolu_lisesi"}
+Hedef: {"tur": "durak", "yer": "saat"}
+
+T046 [yazim_hatali]
+Demokrasi Caddessi duragindan teias trafo duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "demokrasi"}
+Hedef: {"tur": "durak", "yer": "teias"}
+
+T047 [yazim_hatali]
+Yazihan Ilce Jandamra duragindan drijan bulvari duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "jandarma"}
+Hedef: {"tur": "durak", "yer": "drijan"}
+
+T048 [yazim_hatali]
+Ibni Sina Ilkoklu duragindan govuk yol ayrimi duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "ibnisina"}
+Hedef: {"tur": "durak", "yer": "govuk"}
+
+T049 [yazim_hatali]
+Orduzu Pinarbasi duragindan tohma koprusu 1 duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "orduzu"}
+Hedef: {"tur": "durak", "yer": "tohma1"}
+
+T050 [yazim_hatali]
+Kanalbyu Caddesi 2 duragindan aspuzu caddesi 4 duragina nasil ulasirim?
+Başlangıç: {"tur": "durak", "yer": "kanal2"}
+Hedef: {"tur": "durak", "yer": "aspuzu4"}
+
+T051 [benzer_adlari_ayirma]
+Nereden: YUSUF ÖZAL CADDESİ 1. Nereye: YUSUF ÖZAL CADDESİ 2. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf1"}
+Hedef: {"tur": "durak", "yer": "yusuf2"}
+
+T052 [benzer_adlari_ayirma]
+YUSUF ÖZAL CADDESİ 1 durağına ulaşmak istiyorum; şu an YUSUF ÖZAL CADDESİ 2 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "yusuf2"}
+Hedef: {"tur": "durak", "yer": "yusuf1"}
+
+T053 [benzer_adlari_ayirma]
+YUSUF ÖZAL CADDESİ 3 durağından YUSUF ÖZAL CADDESİ 4 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf3"}
+Hedef: {"tur": "durak", "yer": "yusuf4"}
+
+T054 [benzer_adlari_ayirma]
+Başlangıcım YUSUF ÖZAL CADDESİ 4, hedefim YUSUF ÖZAL CADDESİ 3. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "yusuf4"}
+Hedef: {"tur": "durak", "yer": "yusuf3"}
+
+T055 [benzer_adlari_ayirma]
+YUSUF ÖZAL CADDESİ 5 konumundan çıkacağım, YUSUF ÖZAL CADDESİ 6 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf5"}
+Hedef: {"tur": "durak", "yer": "yusuf6"}
+
+T056 [benzer_adlari_ayirma]
+Nereden: YUSUF ÖZAL CADDESİ 6. Nereye: YUSUF ÖZAL CADDESİ 5. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf6"}
+Hedef: {"tur": "durak", "yer": "yusuf5"}
+
+T057 [benzer_adlari_ayirma]
+KANALBOYU CADDESİ 2 durağına ulaşmak istiyorum; şu an KANALBOYU CADDESİ 1 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "kanal1"}
+Hedef: {"tur": "durak", "yer": "kanal2"}
+
+T058 [benzer_adlari_ayirma]
+KANALBOYU CADDESİ 2 durağından KANALBOYU CADDESİ 3 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "kanal2"}
+Hedef: {"tur": "durak", "yer": "kanal3"}
+
+T059 [benzer_adlari_ayirma]
+Başlangıcım KANALBOYU CADDESİ 3, hedefim KANALBOYU CADDESİ 1. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "kanal3"}
+Hedef: {"tur": "durak", "yer": "kanal1"}
+
+T060 [benzer_adlari_ayirma]
+ASPUZU CADDESİ 1 konumundan çıkacağım, ASPUZU CADDESİ 2 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "aspuzu1"}
+Hedef: {"tur": "durak", "yer": "aspuzu2"}
+
+T061 [benzer_adlari_ayirma]
+Nereden: ASPUZU CADDESİ 2. Nereye: ASPUZU CADDESİ 3. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "aspuzu2"}
+Hedef: {"tur": "durak", "yer": "aspuzu3"}
+
+T062 [benzer_adlari_ayirma]
+ASPUZU CADDESİ 4 durağına ulaşmak istiyorum; şu an ASPUZU CADDESİ 3 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "aspuzu3"}
+Hedef: {"tur": "durak", "yer": "aspuzu4"}
+
+T063 [benzer_adlari_ayirma]
+ASPUZU CADDESİ 4 durağından ASPUZU CADDESİ 1 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "aspuzu4"}
+Hedef: {"tur": "durak", "yer": "aspuzu1"}
+
+T064 [benzer_adlari_ayirma]
+Başlangıcım KUYU ÖNÜ MEZARLIK, hedefim KUYU ÖNÜ İTFAİYE. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "mezarlik"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T065 [benzer_adlari_ayirma]
+KUYU ÖNÜ İTFAİYE konumundan çıkacağım, KUYU ÖNÜ MEZARLIK konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "itfaiye"}
+Hedef: {"tur": "durak", "yer": "mezarlik"}
+
+T066 [benzer_adlari_ayirma]
+Nereden: YAZIHAN 1. Nereye: YAZIHAN 10. Yol tarifi istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yazihan1"}
+Hedef: {"tur": "durak", "yer": "yazihan10"}
+
+T067 [benzer_adlari_ayirma]
+YAZIHAN 11 durağına ulaşmak istiyorum; şu an YAZIHAN 10 durağındayım.
+Başlangıç: {"tur": "durak", "yer": "yazihan10"}
+Hedef: {"tur": "durak", "yer": "yazihan11"}
+
+T068 [benzer_adlari_ayirma]
+YAZIHAN 11 durağından YAZIHAN 1 durağına nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yazihan11"}
+Hedef: {"tur": "durak", "yer": "yazihan1"}
+
+T069 [benzer_adlari_ayirma]
+Başlangıcım TOHMA KÖPRÜSÜ 1, hedefim TOHMA KÖPRÜSÜ 2. Nasıl ulaşırım?
+Başlangıç: {"tur": "durak", "yer": "tohma1"}
+Hedef: {"tur": "durak", "yer": "tohma2"}
+
+T070 [benzer_adlari_ayirma]
+TOHMA KÖPRÜSÜ 2 konumundan çıkacağım, TOHMA KÖPRÜSÜ 1 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "tohma2"}
+Hedef: {"tur": "durak", "yer": "tohma1"}
+
+T071 [eksik_bilgi]
+STADYUM durağına gitmek istiyorum.
+Başlangıç: {"tur": "eksik"}
+Hedef: {"tur": "durak", "yer": "stadyum"}
+
+T072 [eksik_bilgi]
+Şu an VİLLAKENT BULGURLU durağındayım. Toplu taşımayla gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "villakent"}
+Hedef: {"tur": "eksik"}
+
+T073 [eksik_bilgi]
+BAHÇEBAŞI TOKİ durağına gitmek istiyorum.
+Başlangıç: {"tur": "eksik"}
+Hedef: {"tur": "durak", "yer": "toki"}
+
+T074 [eksik_bilgi]
+Şu an POLİS EVİ durağındayım. Toplu taşımayla gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "polis_evi"}
+Hedef: {"tur": "eksik"}
+
+T075 [eksik_bilgi]
+MİŞMİŞ PARK FUAR ALANI durağına gitmek istiyorum.
+Başlangıç: {"tur": "eksik"}
+Hedef: {"tur": "durak", "yer": "mismis"}
+
+T076 [eksik_bilgi]
+Şu an SEYRANTEPE durağındayım. Toplu taşımayla gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "seyrantepe"}
+Hedef: {"tur": "eksik"}
+
+T077 [eksik_bilgi]
+YILDIZTEPE durağına gitmek istiyorum.
+Başlangıç: {"tur": "eksik"}
+Hedef: {"tur": "durak", "yer": "yildiztepe"}
+
+T078 [eksik_bilgi]
+Şu an YUSUF ÖZAL CADDESİ 1 durağındayım. Toplu taşımayla gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf1"}
+Hedef: {"tur": "eksik"}
+
+T079 [eksik_bilgi]
+YUSUF ÖZAL CADDESİ 3 durağına gitmek istiyorum.
+Başlangıç: {"tur": "eksik"}
+Hedef: {"tur": "durak", "yer": "yusuf3"}
+
+T080 [eksik_bilgi]
+Şu an YUSUF ÖZAL CADDESİ 4 durağındayım. Toplu taşımayla gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yusuf4"}
+Hedef: {"tur": "eksik"}
+
+T081 [bulunamayan_yer]
+Başlangıcım Zzqv Testkonum 741, hedefim ASPUZU CADDESİ 2. Nasıl giderim?
+Başlangıç: {"tur": "bilinmeyen", "ad": "Zzqv Testkonum 741"}
+Hedef: {"tur": "durak", "yer": "aspuzu2"}
+
+T082 [bulunamayan_yer]
+ASPUZU CADDESİ 1 durağından Qzxv Hayaliyer 851 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "aspuzu1"}
+Hedef: {"tur": "bilinmeyen", "ad": "Qzxv Hayaliyer 851"}
+
+T083 [bulunamayan_yer]
+Başlangıcım Zzqv Testkonum 742, hedefim ASPUZU CADDESİ 4. Nasıl giderim?
+Başlangıç: {"tur": "bilinmeyen", "ad": "Zzqv Testkonum 742"}
+Hedef: {"tur": "durak", "yer": "aspuzu4"}
+
+T084 [bulunamayan_yer]
+ASPUZU CADDESİ 3 durağından Qzxv Hayaliyer 852 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "aspuzu3"}
+Hedef: {"tur": "bilinmeyen", "ad": "Qzxv Hayaliyer 852"}
+
+T085 [bulunamayan_yer]
+Başlangıcım Zzqv Testkonum 743, hedefim KUYU ÖNÜ İTFAİYE. Nasıl giderim?
+Başlangıç: {"tur": "bilinmeyen", "ad": "Zzqv Testkonum 743"}
+Hedef: {"tur": "durak", "yer": "itfaiye"}
+
+T086 [bulunamayan_yer]
+KUYU ÖNÜ MEZARLIK durağından Qzxv Hayaliyer 853 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "mezarlik"}
+Hedef: {"tur": "bilinmeyen", "ad": "Qzxv Hayaliyer 853"}
+
+T087 [bulunamayan_yer]
+Başlangıcım Zzqv Testkonum 744, hedefim SAAT KULESİ. Nasıl giderim?
+Başlangıç: {"tur": "bilinmeyen", "ad": "Zzqv Testkonum 744"}
+Hedef: {"tur": "durak", "yer": "saat"}
+
+T088 [bulunamayan_yer]
+İBN-İ SİNA İLKOKULU durağından Qzxv Hayaliyer 854 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "ibnisina"}
+Hedef: {"tur": "bilinmeyen", "ad": "Qzxv Hayaliyer 854"}
+
+T089 [bulunamayan_yer]
+Başlangıcım Zzqv Testkonum 745, hedefim YAZIHAN 10. Nasıl giderim?
+Başlangıç: {"tur": "bilinmeyen", "ad": "Zzqv Testkonum 745"}
+Hedef: {"tur": "durak", "yer": "yazihan10"}
+
+T090 [bulunamayan_yer]
+YAZIHAN 1 durağından Qzxv Hayaliyer 855 konumuna gitmek istiyorum.
+Başlangıç: {"tur": "durak", "yer": "yazihan1"}
+Hedef: {"tur": "bilinmeyen", "ad": "Qzxv Hayaliyer 855"}
+
+T091 [fazla_genel_yer]
+Başlangıcım Malatya, varış yerim YUSUF ÖZAL CADDESİ 2. Nasıl ulaşırım?
+Başlangıç: {"tur": "genel", "ad": "Malatya"}
+Hedef: {"tur": "durak", "yer": "yusuf2"}
+
+T092 [fazla_genel_yer]
+YUSUF ÖZAL CADDESİ 1 durağından Malatya konumuna nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf1"}
+Hedef: {"tur": "genel", "ad": "Malatya"}
+
+T093 [fazla_genel_yer]
+Başlangıcım Yeşilyurt, varış yerim YUSUF ÖZAL CADDESİ 4. Nasıl ulaşırım?
+Başlangıç: {"tur": "genel", "ad": "Yeşilyurt"}
+Hedef: {"tur": "durak", "yer": "yusuf4"}
+
+T094 [fazla_genel_yer]
+YUSUF ÖZAL CADDESİ 3 durağından Yeşilyurt konumuna nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf3"}
+Hedef: {"tur": "genel", "ad": "Yeşilyurt"}
+
+T095 [fazla_genel_yer]
+Başlangıcım Battalgazi, varış yerim YUSUF ÖZAL CADDESİ 5. Nasıl ulaşırım?
+Başlangıç: {"tur": "genel", "ad": "Battalgazi"}
+Hedef: {"tur": "durak", "yer": "yusuf5"}
+
+T096 [fazla_genel_yer]
+İNDERESİ 1 durağından Battalgazi konumuna nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "inderesi"}
+Hedef: {"tur": "genel", "ad": "Battalgazi"}
+
+T097 [fazla_genel_yer]
+Başlangıcım Merkez, varış yerim KANALBOYU CADDESİ 1. Nasıl ulaşırım?
+Başlangıç: {"tur": "genel", "ad": "Merkez"}
+Hedef: {"tur": "durak", "yer": "kanal1"}
+
+T098 [fazla_genel_yer]
+YUSUF ÖZAL CADDESİ 6 durağından Merkez konumuna nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "yusuf6"}
+Hedef: {"tur": "genel", "ad": "Merkez"}
+
+T099 [fazla_genel_yer]
+Başlangıcım Türkiye, varış yerim KANALBOYU CADDESİ 3. Nasıl ulaşırım?
+Başlangıç: {"tur": "genel", "ad": "Türkiye"}
+Hedef: {"tur": "durak", "yer": "kanal3"}
+
+T100 [fazla_genel_yer]
+KANALBOYU CADDESİ 2 durağından Türkiye konumuna nasıl giderim?
+Başlangıç: {"tur": "durak", "yer": "kanal2"}
+Hedef: {"tur": "genel", "ad": "Türkiye"}

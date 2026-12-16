@@ -1086,14 +1086,22 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 detail="Hedef metni boş olamaz.",
             )
 
-        if bas_metin and (hedef_metin or istek.hedef_koordinati is not None):
-            yerler = {
-                "baslangic": bas_metin,
-                "hedef": hedef_metin,
-            }
-        else:
+        bas_gerekli = (
+            not bas_metin
+            and istek.baslangic_durak_kodu is None
+            and istek.baslangic_durak_kodlari is None
+        )
+        hedef_gerekli = (
+            not hedef_metin
+            and istek.hedef_koordinati is None
+            and istek.hedef_durak_kodu is None
+            and istek.hedef_durak_kodlari is None
+        )
+
+        yerler = {}
+        if bas_gerekli or hedef_gerekli:
             try:
-                yerler = adresleri_coz(istek.soru)
+                cozulen = adresleri_coz(istek.soru)
             except Exception as hata:
                 kod = (
                     getattr(hata, "code", None)
@@ -1105,8 +1113,13 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                     detail="Adres çözümleme servisi şu an kullanılamıyor.",
                 ) from hata
 
-            if not isinstance(yerler, dict):
-                yerler = {}
+            if isinstance(cozulen, dict):
+                yerler = dict(cozulen)
+
+        if bas_metin:
+            yerler["baslangic"] = bas_metin
+        if hedef_metin:
+            yerler["hedef"] = hedef_metin
 
         if istek.baslangic_durak_kodlari is not None:
             baslangic, bas_hata = durak_grubunu_coz(
@@ -1126,7 +1139,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
                 ),
                 istek.baslangic_yer_id,
             )
-
 
     if istek.hedef_koordinati is not None:
         hedef_nokta = istek.hedef_koordinati
@@ -1155,7 +1167,6 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             "geocoding_hatasi": None,
         }
         hedef_hata = None
-
 
     elif istek.hedef_durak_kodlari is not None:
         hedef, hedef_hata = durak_grubunu_coz(

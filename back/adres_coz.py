@@ -78,6 +78,9 @@ Kurallar:
 - "konumundan", "gitmek istiyorum", "yol tarifi istiyorum",
   "nasıl giderim" gibi yolculuk ifadelerini yer adına ekleme.
 - Rota önerme, otobüs hattı üretme veya açıklama yazma.
+- Başlangıç veya hedef ifadesinde birden fazla sözcük, kurum, mahalle
+  veya bölge adı geçiyorsa hiçbir sözcüğü atma; tamamını tek bir yer
+  ifadesi olarak olduğu gibi koru.
 
 Yalnızca şu yapıda geçerli JSON döndür:
 {"baslangic": "yer adı veya null", "hedef": "yer adı veya null"}

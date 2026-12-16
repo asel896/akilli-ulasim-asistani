@@ -18,6 +18,7 @@ from harita_katalogu import (
     harita_yerini_getir,
 )
 
+from difflib import SequenceMatcher, get_close_matches
 
 _GENEL = {
     "belediye", "belediyesi",
@@ -112,6 +113,21 @@ def _harita_adaylarini_genis_ara(yer):
 
     return []
 
+def _bitisik_varyantlar(yer):
+    kelimeler = metni_normalize_et(yer or "").split()
+    if len(kelimeler) < 2:
+        return []
+    varyantlar = []
+    for i in range(len(kelimeler) - 1):
+        birlesik = (
+            kelimeler[:i]
+            + [kelimeler[i] + kelimeler[i + 1]]
+            + kelimeler[i + 2:]
+        )
+        aday = " ".join(birlesik)
+        if aday not in varyantlar:
+            varyantlar.append(aday)
+    return varyantlar
 
 def _duraklar(yer):
     satirlar = list(durak_ara(yer))
@@ -184,6 +200,109 @@ def _duraklar(yer):
 
     return _durak_hatlarini_ekle(list(bulunan.values()))
 
+_ADRES_KELIMELERI = [
+   "bulvar", "bulvari", "cadde", "caddesi", "mahalle", "mahallesi",
+    "sokak", "sokagi", "hastane", "hastanesi", "universite", "universitesi",
+    "kutuphane", "kutuphanesi", "meydan", "meydani", "kavsak", "kavsagi",
+    "otogar", "belediye", "belediyesi", "park", "parki", "cami", "camii",
+    "toki", "merkez", "merkezi", "yurt", "yurdu", "okul", "okulu",
+    "lise", "lisesi", "stadyum", "stadyumu", "istasyon", "istasyonu",
+]
+
+_KISALTMALAR = {
+    "kutup": "kutuphanesi",
+    "kutuph": "kutuphanesi",
+    "univ": "universitesi",
+    "uni": "universitesi",
+    "hast": "hastanesi",
+    "beled": "belediyesi",
+    "mah": "mahallesi",
+    "cad": "caddesi",
+    "bulv": "bulvari",
+    "blv": "bulvari",
+    "sok": "sokagi",
+    "sk": "sokagi",
+    "yuzuncu": "100.",
+    "ellinci": "50.",
+    "onuncu": "10.",
+}
+
+
+def _yazim_duzelt(yer):
+    kelimeler = metni_normalize_et(yer or "").split()
+    if not kelimeler:
+        return None
+    degisti = False
+    yeni = []
+    for k in kelimeler:
+        if k in _KISALTMALAR:
+            yeni.append(_KISALTMALAR[k])
+            degisti = True
+            continue
+        if len(k) >= 4 and k not in _ADRES_KELIMELERI:
+            on_ek = [w for w in _ADRES_KELIMELERI if w.startswith(k)]
+            if on_ek:
+                yeni.append(on_ek[0])
+                degisti = True
+                continue
+            eslesme = get_close_matches(k, _ADRES_KELIMELERI, n=1, cutoff=0.75)
+            if eslesme:
+                yeni.append(eslesme[0])
+                degisti = True
+                continue
+        yeni.append(k)
+    return " ".join(yeni) if degisti else None
+
+
+def _benzer_duraklar(yer, limit=8):
+    sorgu = metni_normalize_et(yer or "").strip()
+    if len(sorgu) < 3:
+        return []
+    sorgu_kelimeleri = sorgu.split()
+    try:
+        from db import baglanti_ac
+        with baglanti_ac() as baglanti:
+            satirlar = baglanti.execute(
+                "SELECT durak_kodu, durak_adi, enlem, boylam FROM duraklar"
+            ).fetchall()
+    except Exception:
+        return []
+
+    adaylar = []
+    for kod, ad, enlem, boylam in satirlar:
+        ad_norm = metni_normalize_et(ad or "").strip()
+        if not ad_norm:
+            continue
+
+        ad_kelimeleri = ad_norm.split()
+        kelime_skorlari = [
+            max(
+                (SequenceMatcher(None, sk, ak).ratio() for ak in ad_kelimeleri),
+                default=0.0,
+            )
+            for sk in sorgu_kelimeleri
+        ]
+
+        # sorgudaki kelimelerden biri hiç eşleşmiyorsa ele
+        if min(kelime_skorlari) < 0.55:
+            continue
+
+        tam_skor = SequenceMatcher(None, sorgu, ad_norm).ratio()
+        kelime_ort = sum(kelime_skorlari) / len(kelime_skorlari)
+        skor = max(tam_skor, kelime_ort)
+
+        if skor >= 0.72:
+            adaylar.append((skor, {
+                "durak_kodu": str(kod),
+                "durak_adi": ad,
+                "enlem": float(enlem) if enlem is not None else None,
+                "boylam": float(boylam) if boylam is not None else None,
+                "eslesme_turu": "benzer_durak_onerisi",
+            }))
+
+    adaylar.sort(key=lambda x: x[0], reverse=True)
+    secilen = [kayit for _, kayit in adaylar[:limit]]
+    return _durak_hatlarini_ekle(secilen)
 
 def _secim(yer, tercih, adaylar, duraklar):
     sonuc = _bos(yer, tercih)
@@ -306,9 +425,8 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
 
                 if len(ayni) != 1:
                     return _bos(yer, tercih), (
-                        "Seçilen harita kaydı "
-                        "yenilenemedi. Seçimi "
-                        "kaldırıp yeniden ara."
+                        "Secilen harita kaydi yenilenemedi. "
+                        "Secimi kaldirip yeniden ara."
                     )
 
                 harita_adaylarini_kaydet(ayni)
@@ -450,6 +568,35 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
                 [],
                 duraklar,
             )
+
+        duzeltilmis = _yazim_duzelt(yer)
+        if duzeltilmis:
+            katalog_duz = yer_ara(duzeltilmis)
+            yerler_duz = katalog_duz.get("yerler") or []
+            if katalog_duz.get("durum") in {"kesin", "secim_gerekli"} and yerler_duz:
+                return _secim(yer, tercih, yerler_duz, [])
+
+            adaylar = _harita_adaylarini_genis_ara(duzeltilmis)
+            duraklar = (
+                _duraklar(duzeltilmis)
+                if tercih == "otomatik"
+                else []
+            )
+            if adaylar:
+                return _secim(
+                    yer,
+                    tercih,
+                    harita_adaylarini_kaydet(adaylar),
+                    duraklar,
+                )
+            if duraklar:
+                return _secim(yer, tercih, [], duraklar)
+
+        if tercih == "otomatik":
+            benzerler = _benzer_duraklar(yer)
+
+            if benzerler:
+                return _secim(yer, tercih, [], benzerler)
 
         return _bos(yer, tercih), (
             "Harita kaynağında uygun konum "

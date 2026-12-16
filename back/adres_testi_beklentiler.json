@@ -1,0 +1,1747 @@
+{
+  "surum": 1,
+  "test_seti_ozeti": "8c27e425545d2c4d6a849b6eca50048737323eff0f152693de56bf23ebb46bb4",
+  "hazirlanma_zamani": "2026-11-06T00:23:55.256226",
+  "yerler": {
+    "stadyum": {
+      "resmi_ad": "STADYUM",
+      "kodlar": [
+        "11023"
+      ],
+      "kabul_edilen_adlar": [
+        "stadyum"
+      ]
+    },
+    "villakent": {
+      "resmi_ad": "VİLLAKENT BULGURLU",
+      "kodlar": [
+        "10948",
+        "11027"
+      ],
+      "kabul_edilen_adlar": [
+        "villakent bulgurlu"
+      ]
+    },
+    "erkek_yurdu": {
+      "resmi_ad": "BATTALGAZİ ERKEK YURDU",
+      "kodlar": [
+        "10947",
+        "11028"
+      ],
+      "kabul_edilen_adlar": [
+        "battalgazi erkek yrd",
+        "battalgazi erkek yurdu"
+      ]
+    },
+    "toki": {
+      "resmi_ad": "BAHÇEBAŞI TOKİ",
+      "kodlar": [
+        "10946",
+        "11029"
+      ],
+      "kabul_edilen_adlar": [
+        "bahcebasi toki"
+      ]
+    },
+    "polis_evi": {
+      "resmi_ad": "POLİS EVİ",
+      "kodlar": [
+        "11030"
+      ],
+      "kabul_edilen_adlar": [
+        "polis evi"
+      ]
+    },
+    "orduzu": {
+      "resmi_ad": "ORDUZU PINARBAŞI",
+      "kodlar": [
+        "10944",
+        "11031"
+      ],
+      "kabul_edilen_adlar": [
+        "orduzu pinarb",
+        "orduzu pinarbasi"
+      ]
+    },
+    "mismis": {
+      "resmi_ad": "MİŞMİŞ PARK FUAR ALANI",
+      "kodlar": [
+        "10943",
+        "11032"
+      ],
+      "kabul_edilen_adlar": [
+        "mismis park fuar alani",
+        "mismis pk fuar alani"
+      ]
+    },
+    "seyrantepe": {
+      "resmi_ad": "SEYRANTEPE",
+      "kodlar": [
+        "11033",
+        "12209"
+      ],
+      "kabul_edilen_adlar": [
+        "seyrantepe"
+      ]
+    },
+    "anadolu_lisesi": {
+      "resmi_ad": "MALATYA ANADOLU LİSESİ",
+      "kodlar": [
+        "10942",
+        "11034"
+      ],
+      "kabul_edilen_adlar": [
+        "malatya anadolu lis",
+        "malatya anadolu lisesi"
+      ]
+    },
+    "yildiztepe": {
+      "resmi_ad": "YILDIZTEPE",
+      "kodlar": [
+        "10941",
+        "11035"
+      ],
+      "kabul_edilen_adlar": [
+        "yildiztepe"
+      ]
+    },
+    "yusuf1": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 1",
+      "kodlar": [
+        "10177",
+        "10249"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 1",
+        "yusuf ozal cadde 1",
+        "yusuf ozal caddesi 1"
+      ]
+    },
+    "yusuf2": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 2",
+      "kodlar": [
+        "10176",
+        "10250"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 2",
+        "yusuf ozal cadde 2",
+        "yusuf ozal caddesi 2"
+      ]
+    },
+    "yusuf3": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 3",
+      "kodlar": [
+        "10175",
+        "10251"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 3",
+        "yusuf ozal cadde 3",
+        "yusuf ozal caddesi 3",
+        "yusuf ozal cd 3"
+      ]
+    },
+    "yusuf4": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 4",
+      "kodlar": [
+        "10252",
+        "10253"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 4",
+        "yusuf ozal cadde 4",
+        "yusuf ozal caddesi 4"
+      ]
+    },
+    "inderesi": {
+      "resmi_ad": "İNDERESİ 1",
+      "kodlar": [
+        "13325"
+      ],
+      "kabul_edilen_adlar": [
+        "inderesi 1"
+      ]
+    },
+    "yusuf5": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 5",
+      "kodlar": [
+        "13323",
+        "13326"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 5",
+        "yusuf ozal cadde 5",
+        "yusuf ozal caddesi 5"
+      ]
+    },
+    "yusuf6": {
+      "resmi_ad": "YUSUF ÖZAL CAD. 6",
+      "kodlar": [
+        "13322",
+        "13327"
+      ],
+      "kabul_edilen_adlar": [
+        "yusuf ozal cad 6",
+        "yusuf ozal cadde 6",
+        "yusuf ozal caddesi 6"
+      ]
+    },
+    "kanal1": {
+      "resmi_ad": "KANALBOYU CAD. 1",
+      "kodlar": [
+        "10465",
+        "12803",
+        "13321"
+      ],
+      "kabul_edilen_adlar": [
+        "kanalboyu cad 1",
+        "kanalboyu cadde 1",
+        "kanalboyu caddesi 1"
+      ]
+    },
+    "kanal2": {
+      "resmi_ad": "KANALBOYU CAD. 2",
+      "kodlar": [
+        "10466",
+        "13320",
+        "13328"
+      ],
+      "kabul_edilen_adlar": [
+        "kanalboyu cad 2",
+        "kanalboyu cadde 2",
+        "kanalboyu caddesi 2",
+        "kanalboyu cd 2"
+      ]
+    },
+    "kanal3": {
+      "resmi_ad": "KANALBOYU CAD. 3",
+      "kodlar": [
+        "10467",
+        "12774",
+        "13319"
+      ],
+      "kabul_edilen_adlar": [
+        "kanalboyu cad 3",
+        "kanalboyu cadde 3",
+        "kanalboyu caddesi 3"
+      ]
+    },
+    "aspuzu1": {
+      "resmi_ad": "ASPUZU CAD. 1",
+      "kodlar": [
+        "13313",
+        "13334"
+      ],
+      "kabul_edilen_adlar": [
+        "aspuzu cad 1",
+        "aspuzu cadde 1",
+        "aspuzu caddesi 1"
+      ]
+    },
+    "aspuzu2": {
+      "resmi_ad": "ASPUZU CAD. 2",
+      "kodlar": [
+        "13316",
+        "13331"
+      ],
+      "kabul_edilen_adlar": [
+        "aspuzu cad 2",
+        "aspuzu cadde 2",
+        "aspuzu caddesi 2"
+      ]
+    },
+    "aspuzu3": {
+      "resmi_ad": "ASPUZU CAD. 3",
+      "kodlar": [
+        "13317",
+        "13330"
+      ],
+      "kabul_edilen_adlar": [
+        "aspuzu cad 3",
+        "aspuzu cadde 3",
+        "aspuzu caddesi 3"
+      ]
+    },
+    "aspuzu4": {
+      "resmi_ad": "ASPUZU CAD. 4",
+      "kodlar": [
+        "13318",
+        "13329"
+      ],
+      "kabul_edilen_adlar": [
+        "aspuzu cad 4",
+        "aspuzu cadde 4",
+        "aspuzu caddesi 4",
+        "aspuzu cd 4"
+      ]
+    },
+    "mezarlik": {
+      "resmi_ad": "KUYU ÖNÜ MEZARLIK",
+      "kodlar": [
+        "13315",
+        "13332"
+      ],
+      "kabul_edilen_adlar": [
+        "kuyu onu mezarlik"
+      ]
+    },
+    "itfaiye": {
+      "resmi_ad": "KUYU ÖNÜ İTFAİYE",
+      "kodlar": [
+        "13314",
+        "13333"
+      ],
+      "kabul_edilen_adlar": [
+        "kuyu onu itfaiye"
+      ]
+    },
+    "ibnisina": {
+      "resmi_ad": "İBN-İ SİNA İLKOKULU",
+      "kodlar": [
+        "13312",
+        "13335"
+      ],
+      "kabul_edilen_adlar": [
+        "ibn i sina ilkok",
+        "ibn i sina ilkokulu"
+      ]
+    },
+    "saat": {
+      "resmi_ad": "SAAT KULESİ",
+      "kodlar": [
+        "12399",
+        "12415"
+      ],
+      "kabul_edilen_adlar": [
+        "saat kulesi"
+      ]
+    },
+    "yazihan1": {
+      "resmi_ad": "YAZIHAN 1",
+      "kodlar": [
+        "10053",
+        "10115"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 1"
+      ]
+    },
+    "yazihan10": {
+      "resmi_ad": "YAZIHAN 10",
+      "kodlar": [
+        "10062",
+        "10063",
+        "10106"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 10"
+      ]
+    },
+    "yazihan11": {
+      "resmi_ad": "YAZIHAN 11",
+      "kodlar": [
+        "10105"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 11"
+      ]
+    },
+    "yazihan2": {
+      "resmi_ad": "YAZIHAN 2",
+      "kodlar": [
+        "10054",
+        "10114"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 2"
+      ]
+    },
+    "yazihan3": {
+      "resmi_ad": "YAZIHAN 3",
+      "kodlar": [
+        "10055",
+        "10113"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 3"
+      ]
+    },
+    "yazihan4": {
+      "resmi_ad": "YAZIHAN 4",
+      "kodlar": [
+        "10056",
+        "10112"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan 4"
+      ]
+    },
+    "govuk": {
+      "resmi_ad": "GÖVÜK YOL AYRIMI",
+      "kodlar": [
+        "10069",
+        "10098"
+      ],
+      "kabul_edilen_adlar": [
+        "govuk yol ayrimi"
+      ]
+    },
+    "tohma1": {
+      "resmi_ad": "TOHMA KÖPRÜSÜ 1",
+      "kodlar": [
+        "10050",
+        "10118"
+      ],
+      "kabul_edilen_adlar": [
+        "tohma koprusu 1"
+      ]
+    },
+    "tohma2": {
+      "resmi_ad": "TOHMA KÖPRÜSÜ 2",
+      "kodlar": [
+        "10051",
+        "10117"
+      ],
+      "kabul_edilen_adlar": [
+        "tohma koprusu 2"
+      ]
+    },
+    "teias": {
+      "resmi_ad": "TEİAŞ TRAFO",
+      "kodlar": [
+        "10070",
+        "10097"
+      ],
+      "kabul_edilen_adlar": [
+        "teias trafo"
+      ]
+    },
+    "demokrasi": {
+      "resmi_ad": "DEMOKRASİ CAD.",
+      "kodlar": [
+        "10075",
+        "10092"
+      ],
+      "kabul_edilen_adlar": [
+        "demokrasi cad",
+        "demokrasi cadde",
+        "demokrasi caddesi"
+      ]
+    },
+    "drijan": {
+      "resmi_ad": "DRİJAN BULVARI",
+      "kodlar": [
+        "10073",
+        "10094"
+      ],
+      "kabul_edilen_adlar": [
+        "drijan bulvari"
+      ]
+    },
+    "jandarma": {
+      "resmi_ad": "YAZIHAN İLÇE JANDARMA",
+      "kodlar": [
+        "10071",
+        "10096"
+      ],
+      "kabul_edilen_adlar": [
+        "yazihan ilce jand",
+        "yazihan ilce jandarma"
+      ]
+    }
+  },
+  "testler": [
+    {
+      "id": "T001",
+      "kategori": "normal",
+      "soru": "YUSUF ÖZAL CADDESİ 1 durağından ASPUZU CADDESİ 4 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      }
+    },
+    {
+      "id": "T002",
+      "kategori": "normal",
+      "soru": "Başlangıcım YUSUF ÖZAL CADDESİ 2, hedefim KUYU ÖNÜ MEZARLIK. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      }
+    },
+    {
+      "id": "T003",
+      "kategori": "normal",
+      "soru": "YUSUF ÖZAL CADDESİ 3 konumundan çıkacağım, KUYU ÖNÜ İTFAİYE konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T004",
+      "kategori": "normal",
+      "soru": "Nereden: YUSUF ÖZAL CADDESİ 4. Nereye: İBN-İ SİNA İLKOKULU. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      }
+    },
+    {
+      "id": "T005",
+      "kategori": "normal",
+      "soru": "SAAT KULESİ durağına ulaşmak istiyorum; şu an İNDERESİ 1 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "inderesi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "saat"
+      }
+    },
+    {
+      "id": "T006",
+      "kategori": "normal",
+      "soru": "YUSUF ÖZAL CADDESİ 5 durağından YAZIHAN 1 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan1"
+      }
+    },
+    {
+      "id": "T007",
+      "kategori": "normal",
+      "soru": "Başlangıcım YUSUF ÖZAL CADDESİ 6, hedefim YAZIHAN 10. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf6"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan10"
+      }
+    },
+    {
+      "id": "T008",
+      "kategori": "normal",
+      "soru": "KANALBOYU CADDESİ 1 konumundan çıkacağım, YAZIHAN 11 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan11"
+      }
+    },
+    {
+      "id": "T009",
+      "kategori": "normal",
+      "soru": "Nereden: KANALBOYU CADDESİ 2. Nereye: YAZIHAN 2. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan2"
+      }
+    },
+    {
+      "id": "T010",
+      "kategori": "normal",
+      "soru": "YAZIHAN 3 durağına ulaşmak istiyorum; şu an KANALBOYU CADDESİ 3 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan3"
+      }
+    },
+    {
+      "id": "T011",
+      "kategori": "kisaltma",
+      "soru": "Yusuf Özal Cd. 3 durağından KUYU ÖNÜ İTFAİYE durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T012",
+      "kategori": "kisaltma",
+      "soru": "Kanalboyu Cd. 2 durağından SAAT KULESİ durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "saat"
+      }
+    },
+    {
+      "id": "T013",
+      "kategori": "kisaltma",
+      "soru": "Aspuzu Cd. 4 durağından KUYU ÖNÜ MEZARLIK durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      }
+    },
+    {
+      "id": "T014",
+      "kategori": "kisaltma",
+      "soru": "İbn-i Sina İlkok. durağından GÖVÜK YOL AYRIMI durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "govuk"
+      }
+    },
+    {
+      "id": "T015",
+      "kategori": "kisaltma",
+      "soru": "Mişmiş Pk. Fuar Alanı durağından POLİS EVİ durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "mismis"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "polis_evi"
+      }
+    },
+    {
+      "id": "T016",
+      "kategori": "kisaltma",
+      "soru": "Malatya Anadolu Lis. durağından YUSUF ÖZAL CADDESİ 1 durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "anadolu_lisesi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      }
+    },
+    {
+      "id": "T017",
+      "kategori": "kisaltma",
+      "soru": "Battalgazi Erkek Yrd. durağından TOHMA KÖPRÜSÜ 1 durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "erkek_yurdu"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "tohma1"
+      }
+    },
+    {
+      "id": "T018",
+      "kategori": "kisaltma",
+      "soru": "Orduzu Pınarb. durağından DEMOKRASİ CADDESİ durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "orduzu"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "demokrasi"
+      }
+    },
+    {
+      "id": "T019",
+      "kategori": "kisaltma",
+      "soru": "Yazıhan İlçe Jand. durağından KANALBOYU CADDESİ 3 durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "jandarma"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal3"
+      }
+    },
+    {
+      "id": "T020",
+      "kategori": "kisaltma",
+      "soru": "TEİAŞ Trafo durağından YUSUF ÖZAL CADDESİ 5 durağına nasıl gidebilirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "teias"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      }
+    },
+    {
+      "id": "T021",
+      "kategori": "turkce_karaktersiz",
+      "soru": "kanalboyu caddesi 3 konumundan cikacagim, seyrantepe konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "seyrantepe"
+      }
+    },
+    {
+      "id": "T022",
+      "kategori": "turkce_karaktersiz",
+      "soru": "nereden: aspuzu caddesi 1. nereye: malatya anadolu lisesi. yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "anadolu_lisesi"
+      }
+    },
+    {
+      "id": "T023",
+      "kategori": "turkce_karaktersiz",
+      "soru": "yildiztepe duragina ulasmak istiyorum; su an aspuzu caddesi 2 duragindayim.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yildiztepe"
+      }
+    },
+    {
+      "id": "T024",
+      "kategori": "turkce_karaktersiz",
+      "soru": "aspuzu caddesi 3 duragindan yusuf ozal caddesi 1 duragina nasil giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      }
+    },
+    {
+      "id": "T025",
+      "kategori": "turkce_karaktersiz",
+      "soru": "baslangicim aspuzu caddesi 4, hedefim yusuf ozal caddesi 2. nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf2"
+      }
+    },
+    {
+      "id": "T026",
+      "kategori": "turkce_karaktersiz",
+      "soru": "kuyu onu mezarlik konumundan cikacagim, yusuf ozal caddesi 3 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      }
+    },
+    {
+      "id": "T027",
+      "kategori": "turkce_karaktersiz",
+      "soru": "nereden: kuyu onu itfaiye. nereye: yusuf ozal caddesi 4. yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      }
+    },
+    {
+      "id": "T028",
+      "kategori": "turkce_karaktersiz",
+      "soru": "inderesi 1 duragina ulasmak istiyorum; su an ibn-i sina ilkokulu duragindayim.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "inderesi"
+      }
+    },
+    {
+      "id": "T029",
+      "kategori": "turkce_karaktersiz",
+      "soru": "saat kulesi duragindan yusuf ozal caddesi 5 duragina nasil giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "saat"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      }
+    },
+    {
+      "id": "T030",
+      "kategori": "turkce_karaktersiz",
+      "soru": "baslangicim yazihan 1, hedefim yusuf ozal caddesi 6. nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf6"
+      }
+    },
+    {
+      "id": "T031",
+      "kategori": "turkce_karaktersiz",
+      "soru": "yazihan 10 konumundan cikacagim, kanalboyu caddesi 1 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan10"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal1"
+      }
+    },
+    {
+      "id": "T032",
+      "kategori": "turkce_karaktersiz",
+      "soru": "nereden: yazihan 11. nereye: kanalboyu caddesi 2. yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan11"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal2"
+      }
+    },
+    {
+      "id": "T033",
+      "kategori": "turkce_karaktersiz",
+      "soru": "kanalboyu caddesi 3 duragina ulasmak istiyorum; su an yazihan 2 duragindayim.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal3"
+      }
+    },
+    {
+      "id": "T034",
+      "kategori": "turkce_karaktersiz",
+      "soru": "yazihan 3 duragindan aspuzu caddesi 1 duragina nasil giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu1"
+      }
+    },
+    {
+      "id": "T035",
+      "kategori": "turkce_karaktersiz",
+      "soru": "baslangicim yazihan 4, hedefim aspuzu caddesi 2. nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu2"
+      }
+    },
+    {
+      "id": "T036",
+      "kategori": "turkce_karaktersiz",
+      "soru": "govuk yol ayrimi konumundan cikacagim, aspuzu caddesi 3 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "govuk"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu3"
+      }
+    },
+    {
+      "id": "T037",
+      "kategori": "turkce_karaktersiz",
+      "soru": "nereden: tohma koprusu 1. nereye: aspuzu caddesi 4. yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "tohma1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      }
+    },
+    {
+      "id": "T038",
+      "kategori": "turkce_karaktersiz",
+      "soru": "kuyu onu mezarlik duragina ulasmak istiyorum; su an tohma koprusu 2 duragindayim.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "tohma2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      }
+    },
+    {
+      "id": "T039",
+      "kategori": "turkce_karaktersiz",
+      "soru": "teias trafo duragindan kuyu onu itfaiye duragina nasil giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "teias"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T040",
+      "kategori": "turkce_karaktersiz",
+      "soru": "baslangicim demokrasi caddesi, hedefim ibn-i sina ilkokulu. nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "demokrasi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      }
+    },
+    {
+      "id": "T041",
+      "kategori": "yazim_hatali",
+      "soru": "Stadyom duragindan yildiztepe duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "stadyum"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yildiztepe"
+      }
+    },
+    {
+      "id": "T042",
+      "kategori": "yazim_hatali",
+      "soru": "Vılakent Bulgurlu duragindan polis evi duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "villakent"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "polis_evi"
+      }
+    },
+    {
+      "id": "T043",
+      "kategori": "yazim_hatali",
+      "soru": "Seyranteppe duragindan kuyu onu itfaiye duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "seyrantepe"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T044",
+      "kategori": "yazim_hatali",
+      "soru": "Mismis Park Fuar Alni duragindan kuyu onu mezarlik duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "mismis"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      }
+    },
+    {
+      "id": "T045",
+      "kategori": "yazim_hatali",
+      "soru": "Malatya Anadlu Lisesi duragindan saat kulesi duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "anadolu_lisesi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "saat"
+      }
+    },
+    {
+      "id": "T046",
+      "kategori": "yazim_hatali",
+      "soru": "Demokrasi Caddessi duragindan teias trafo duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "demokrasi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "teias"
+      }
+    },
+    {
+      "id": "T047",
+      "kategori": "yazim_hatali",
+      "soru": "Yazihan Ilce Jandamra duragindan drijan bulvari duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "jandarma"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "drijan"
+      }
+    },
+    {
+      "id": "T048",
+      "kategori": "yazim_hatali",
+      "soru": "Ibni Sina Ilkoklu duragindan govuk yol ayrimi duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "govuk"
+      }
+    },
+    {
+      "id": "T049",
+      "kategori": "yazim_hatali",
+      "soru": "Orduzu Pinarbasi duragindan tohma koprusu 1 duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "orduzu"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "tohma1"
+      }
+    },
+    {
+      "id": "T050",
+      "kategori": "yazim_hatali",
+      "soru": "Kanalbyu Caddesi 2 duragindan aspuzu caddesi 4 duragina nasil ulasirim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      }
+    },
+    {
+      "id": "T051",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Nereden: YUSUF ÖZAL CADDESİ 1. Nereye: YUSUF ÖZAL CADDESİ 2. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf2"
+      }
+    },
+    {
+      "id": "T052",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "YUSUF ÖZAL CADDESİ 1 durağına ulaşmak istiyorum; şu an YUSUF ÖZAL CADDESİ 2 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      }
+    },
+    {
+      "id": "T053",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "YUSUF ÖZAL CADDESİ 3 durağından YUSUF ÖZAL CADDESİ 4 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      }
+    },
+    {
+      "id": "T054",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Başlangıcım YUSUF ÖZAL CADDESİ 4, hedefim YUSUF ÖZAL CADDESİ 3. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      }
+    },
+    {
+      "id": "T055",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "YUSUF ÖZAL CADDESİ 5 konumundan çıkacağım, YUSUF ÖZAL CADDESİ 6 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf6"
+      }
+    },
+    {
+      "id": "T056",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Nereden: YUSUF ÖZAL CADDESİ 6. Nereye: YUSUF ÖZAL CADDESİ 5. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf6"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      }
+    },
+    {
+      "id": "T057",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "KANALBOYU CADDESİ 2 durağına ulaşmak istiyorum; şu an KANALBOYU CADDESİ 1 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal2"
+      }
+    },
+    {
+      "id": "T058",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "KANALBOYU CADDESİ 2 durağından KANALBOYU CADDESİ 3 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal3"
+      }
+    },
+    {
+      "id": "T059",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Başlangıcım KANALBOYU CADDESİ 3, hedefim KANALBOYU CADDESİ 1. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal1"
+      }
+    },
+    {
+      "id": "T060",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "ASPUZU CADDESİ 1 konumundan çıkacağım, ASPUZU CADDESİ 2 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu2"
+      }
+    },
+    {
+      "id": "T061",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Nereden: ASPUZU CADDESİ 2. Nereye: ASPUZU CADDESİ 3. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu3"
+      }
+    },
+    {
+      "id": "T062",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "ASPUZU CADDESİ 4 durağına ulaşmak istiyorum; şu an ASPUZU CADDESİ 3 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu3"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      }
+    },
+    {
+      "id": "T063",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "ASPUZU CADDESİ 4 durağından ASPUZU CADDESİ 1 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu1"
+      }
+    },
+    {
+      "id": "T064",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Başlangıcım KUYU ÖNÜ MEZARLIK, hedefim KUYU ÖNÜ İTFAİYE. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T065",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "KUYU ÖNÜ İTFAİYE konumundan çıkacağım, KUYU ÖNÜ MEZARLIK konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      }
+    },
+    {
+      "id": "T066",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Nereden: YAZIHAN 1. Nereye: YAZIHAN 10. Yol tarifi istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan10"
+      }
+    },
+    {
+      "id": "T067",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "YAZIHAN 11 durağına ulaşmak istiyorum; şu an YAZIHAN 10 durağındayım.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan10"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan11"
+      }
+    },
+    {
+      "id": "T068",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "YAZIHAN 11 durağından YAZIHAN 1 durağına nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan11"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan1"
+      }
+    },
+    {
+      "id": "T069",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "Başlangıcım TOHMA KÖPRÜSÜ 1, hedefim TOHMA KÖPRÜSÜ 2. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "tohma1"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "tohma2"
+      }
+    },
+    {
+      "id": "T070",
+      "kategori": "benzer_adlari_ayirma",
+      "soru": "TOHMA KÖPRÜSÜ 2 konumundan çıkacağım, TOHMA KÖPRÜSÜ 1 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "tohma2"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "tohma1"
+      }
+    },
+    {
+      "id": "T071",
+      "kategori": "eksik_bilgi",
+      "soru": "STADYUM durağına gitmek istiyorum.",
+      "baslangic": {
+        "tur": "eksik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "stadyum"
+      }
+    },
+    {
+      "id": "T072",
+      "kategori": "eksik_bilgi",
+      "soru": "Şu an VİLLAKENT BULGURLU durağındayım. Toplu taşımayla gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "villakent"
+      },
+      "hedef": {
+        "tur": "eksik"
+      }
+    },
+    {
+      "id": "T073",
+      "kategori": "eksik_bilgi",
+      "soru": "BAHÇEBAŞI TOKİ durağına gitmek istiyorum.",
+      "baslangic": {
+        "tur": "eksik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "toki"
+      }
+    },
+    {
+      "id": "T074",
+      "kategori": "eksik_bilgi",
+      "soru": "Şu an POLİS EVİ durağındayım. Toplu taşımayla gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "polis_evi"
+      },
+      "hedef": {
+        "tur": "eksik"
+      }
+    },
+    {
+      "id": "T075",
+      "kategori": "eksik_bilgi",
+      "soru": "MİŞMİŞ PARK FUAR ALANI durağına gitmek istiyorum.",
+      "baslangic": {
+        "tur": "eksik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "mismis"
+      }
+    },
+    {
+      "id": "T076",
+      "kategori": "eksik_bilgi",
+      "soru": "Şu an SEYRANTEPE durağındayım. Toplu taşımayla gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "seyrantepe"
+      },
+      "hedef": {
+        "tur": "eksik"
+      }
+    },
+    {
+      "id": "T077",
+      "kategori": "eksik_bilgi",
+      "soru": "YILDIZTEPE durağına gitmek istiyorum.",
+      "baslangic": {
+        "tur": "eksik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yildiztepe"
+      }
+    },
+    {
+      "id": "T078",
+      "kategori": "eksik_bilgi",
+      "soru": "Şu an YUSUF ÖZAL CADDESİ 1 durağındayım. Toplu taşımayla gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      },
+      "hedef": {
+        "tur": "eksik"
+      }
+    },
+    {
+      "id": "T079",
+      "kategori": "eksik_bilgi",
+      "soru": "YUSUF ÖZAL CADDESİ 3 durağına gitmek istiyorum.",
+      "baslangic": {
+        "tur": "eksik"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      }
+    },
+    {
+      "id": "T080",
+      "kategori": "eksik_bilgi",
+      "soru": "Şu an YUSUF ÖZAL CADDESİ 4 durağındayım. Toplu taşımayla gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      },
+      "hedef": {
+        "tur": "eksik"
+      }
+    },
+    {
+      "id": "T081",
+      "kategori": "bulunamayan_yer",
+      "soru": "Başlangıcım Zzqv Testkonum 741, hedefim ASPUZU CADDESİ 2. Nasıl giderim?",
+      "baslangic": {
+        "tur": "bilinmeyen",
+        "ad": "Zzqv Testkonum 741"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu2"
+      }
+    },
+    {
+      "id": "T082",
+      "kategori": "bulunamayan_yer",
+      "soru": "ASPUZU CADDESİ 1 durağından Qzxv Hayaliyer 851 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu1"
+      },
+      "hedef": {
+        "tur": "bilinmeyen",
+        "ad": "Qzxv Hayaliyer 851"
+      }
+    },
+    {
+      "id": "T083",
+      "kategori": "bulunamayan_yer",
+      "soru": "Başlangıcım Zzqv Testkonum 742, hedefim ASPUZU CADDESİ 4. Nasıl giderim?",
+      "baslangic": {
+        "tur": "bilinmeyen",
+        "ad": "Zzqv Testkonum 742"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "aspuzu4"
+      }
+    },
+    {
+      "id": "T084",
+      "kategori": "bulunamayan_yer",
+      "soru": "ASPUZU CADDESİ 3 durağından Qzxv Hayaliyer 852 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "aspuzu3"
+      },
+      "hedef": {
+        "tur": "bilinmeyen",
+        "ad": "Qzxv Hayaliyer 852"
+      }
+    },
+    {
+      "id": "T085",
+      "kategori": "bulunamayan_yer",
+      "soru": "Başlangıcım Zzqv Testkonum 743, hedefim KUYU ÖNÜ İTFAİYE. Nasıl giderim?",
+      "baslangic": {
+        "tur": "bilinmeyen",
+        "ad": "Zzqv Testkonum 743"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "itfaiye"
+      }
+    },
+    {
+      "id": "T086",
+      "kategori": "bulunamayan_yer",
+      "soru": "KUYU ÖNÜ MEZARLIK durağından Qzxv Hayaliyer 853 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "mezarlik"
+      },
+      "hedef": {
+        "tur": "bilinmeyen",
+        "ad": "Qzxv Hayaliyer 853"
+      }
+    },
+    {
+      "id": "T087",
+      "kategori": "bulunamayan_yer",
+      "soru": "Başlangıcım Zzqv Testkonum 744, hedefim SAAT KULESİ. Nasıl giderim?",
+      "baslangic": {
+        "tur": "bilinmeyen",
+        "ad": "Zzqv Testkonum 744"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "saat"
+      }
+    },
+    {
+      "id": "T088",
+      "kategori": "bulunamayan_yer",
+      "soru": "İBN-İ SİNA İLKOKULU durağından Qzxv Hayaliyer 854 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "ibnisina"
+      },
+      "hedef": {
+        "tur": "bilinmeyen",
+        "ad": "Qzxv Hayaliyer 854"
+      }
+    },
+    {
+      "id": "T089",
+      "kategori": "bulunamayan_yer",
+      "soru": "Başlangıcım Zzqv Testkonum 745, hedefim YAZIHAN 10. Nasıl giderim?",
+      "baslangic": {
+        "tur": "bilinmeyen",
+        "ad": "Zzqv Testkonum 745"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yazihan10"
+      }
+    },
+    {
+      "id": "T090",
+      "kategori": "bulunamayan_yer",
+      "soru": "YAZIHAN 1 durağından Qzxv Hayaliyer 855 konumuna gitmek istiyorum.",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yazihan1"
+      },
+      "hedef": {
+        "tur": "bilinmeyen",
+        "ad": "Qzxv Hayaliyer 855"
+      }
+    },
+    {
+      "id": "T091",
+      "kategori": "fazla_genel_yer",
+      "soru": "Başlangıcım Malatya, varış yerim YUSUF ÖZAL CADDESİ 2. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "genel",
+        "ad": "Malatya"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf2"
+      }
+    },
+    {
+      "id": "T092",
+      "kategori": "fazla_genel_yer",
+      "soru": "YUSUF ÖZAL CADDESİ 1 durağından Malatya konumuna nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf1"
+      },
+      "hedef": {
+        "tur": "genel",
+        "ad": "Malatya"
+      }
+    },
+    {
+      "id": "T093",
+      "kategori": "fazla_genel_yer",
+      "soru": "Başlangıcım Yeşilyurt, varış yerim YUSUF ÖZAL CADDESİ 4. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "genel",
+        "ad": "Yeşilyurt"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf4"
+      }
+    },
+    {
+      "id": "T094",
+      "kategori": "fazla_genel_yer",
+      "soru": "YUSUF ÖZAL CADDESİ 3 durağından Yeşilyurt konumuna nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf3"
+      },
+      "hedef": {
+        "tur": "genel",
+        "ad": "Yeşilyurt"
+      }
+    },
+    {
+      "id": "T095",
+      "kategori": "fazla_genel_yer",
+      "soru": "Başlangıcım Battalgazi, varış yerim YUSUF ÖZAL CADDESİ 5. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "genel",
+        "ad": "Battalgazi"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "yusuf5"
+      }
+    },
+    {
+      "id": "T096",
+      "kategori": "fazla_genel_yer",
+      "soru": "İNDERESİ 1 durağından Battalgazi konumuna nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "inderesi"
+      },
+      "hedef": {
+        "tur": "genel",
+        "ad": "Battalgazi"
+      }
+    },
+    {
+      "id": "T097",
+      "kategori": "fazla_genel_yer",
+      "soru": "Başlangıcım Merkez, varış yerim KANALBOYU CADDESİ 1. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "genel",
+        "ad": "Merkez"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal1"
+      }
+    },
+    {
+      "id": "T098",
+      "kategori": "fazla_genel_yer",
+      "soru": "YUSUF ÖZAL CADDESİ 6 durağından Merkez konumuna nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "yusuf6"
+      },
+      "hedef": {
+        "tur": "genel",
+        "ad": "Merkez"
+      }
+    },
+    {
+      "id": "T099",
+      "kategori": "fazla_genel_yer",
+      "soru": "Başlangıcım Türkiye, varış yerim KANALBOYU CADDESİ 3. Nasıl ulaşırım?",
+      "baslangic": {
+        "tur": "genel",
+        "ad": "Türkiye"
+      },
+      "hedef": {
+        "tur": "durak",
+        "yer": "kanal3"
+      }
+    },
+    {
+      "id": "T100",
+      "kategori": "fazla_genel_yer",
+      "soru": "KANALBOYU CADDESİ 2 durağından Türkiye konumuna nasıl giderim?",
+      "baslangic": {
+        "tur": "durak",
+        "yer": "kanal2"
+      },
+      "hedef": {
+        "tur": "genel",
+        "ad": "Türkiye"
+      }
+    }
+  ],
+  "icerik_ozeti": "ee772cd93bb9fa6d5874d30f131265f680132137990217801cdebee645c6e25a"
+}
