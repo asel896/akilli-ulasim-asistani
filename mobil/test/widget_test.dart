@@ -29,6 +29,11 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(const UlasimApp());
 
+      final buton = find.widgetWithText(FilledButton, 'Rota bul');
+      await tester.ensureVisible(buton);
+      await tester.pumpAndSettle();
+      await tester.tap(buton);
+
       await tester.tap(
         find.widgetWithText(FilledButton, 'Rota bul'),
       );

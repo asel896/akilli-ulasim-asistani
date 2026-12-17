@@ -175,13 +175,17 @@ class _HatDuraklariDialogState extends State<_HatDuraklariDialog> {
                   : ListView.separated(
                       padding: const EdgeInsets.only(top: 8),
                       itemCount: _duraklar.length,
-                      separatorBuilder: (_, __) =>
+                      separatorBuilder: (_, _) =>
                           Divider(height: 1, color: r.border),
                       itemBuilder: (_, index) {
                         final d = _duraklar[index];
                         final sira = d['sira'] ?? (index + 1);
                         final ad = _temizAd(d['durak_adi']);
                         final kod = d['durak_kodu']?.toString() ?? '';
+                        final tahminiDk = (index * 1.5).round();
+                        final sureMetni = index == 0
+                            ? 'İlk durak'
+                            : 'İlk duraktan ~$tahminiDk dk';
 
                         return ListTile(
                           dense: true,
@@ -214,15 +218,15 @@ class _HatDuraklariDialogState extends State<_HatDuraklariDialog> {
                               color: r.textMain,
                             ),
                           ),
-                          subtitle: kod.isNotEmpty
-                              ? Text(
-                                  'Durak kodu: $kod',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: r.textMuted,
-                                  ),
-                                )
-                              : null,
+                          subtitle: Text(
+                            kod.isNotEmpty
+                                ? 'Durak kodu: $kod · $sureMetni'
+                                : sureMetni,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: r.textMuted,
+                            ),
+                          ),
                         );
                       },
                     ),
