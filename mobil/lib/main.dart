@@ -19,6 +19,7 @@ import 'sesli_komut_dugmesi.dart';
 import 'sonraki_sefer_rozeti.dart';
 import 'kisayollar.dart';
 import 'hat_duraklari_dialog.dart';
+import 'rota_ozeti.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -2900,6 +2901,30 @@ class _RotaEkraniState extends State<RotaEkrani> {
                         baslangicYonu: etap['yon']?.toString() ?? 'gidis',
                       ),
                     ),
+                    OutlinedButton.icon(
+               icon: Icon(
+                 Icons.copy_rounded,
+                 size: 16,
+                 color: r.primary,
+               ),
+               label: const Text('Özeti kopyala'),
+               onPressed: () {
+                 final ozet = rotaOzetiOlustur(
+                   secenek: secenek,
+                   baslik: baslik,
+                   aktarmali: aktarmali,
+                   etaplar: etaplar,
+                   aktarmalar: aktarmalar,
+                   durakSayisi: durakSayisi,
+                   tahminiDakika: tahminiDakika,
+                   baslangicAdi: _nesne(_sonuc?['baslangic'])['anlasilan_yer']
+                       ?.toString(),
+                   hedefAdi: _nesne(_sonuc?['hedef'])['anlasilan_yer']
+                       ?.toString(),
+                 );
+                 rotaOzetiKopyala(context, ozet);
+               },
+             ),
               ],
             ),
             _binisSecenekleri(secenek),
