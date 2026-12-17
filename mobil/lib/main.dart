@@ -1305,6 +1305,130 @@ class _RotaEkraniState extends State<RotaEkrani> {
     });
   }
 
+  Future<Map<String, dynamic>> _yakinDurakIstek(
+    String yol, {
+    Map<String, String>? parametreler,
+  }) async {
+    final istemci = (widget.istemciOlustur ?? http.Client.new)();
+
+    try {
+      final uri = apiUri(yol).replace(queryParameters: parametreler);
+
+      final yanit = await istemci.get(uri).timeout(const Duration(seconds: 15));
+      if (yanit.statusCode != 200) {
+        throw Exception('Sunucu hatası: ${yanit.statusCode}');
+      }
+
+      final veri = jsonDecode(utf8.decode(yanit.bodyBytes));
+
+      if (veri is! Map) {
+        throw const FormatException('Sunucu yanıtı geçersiz.');
+      }
+
+      return Map<String, dynamic>.from(veri);
+    } finally {
+      istemci.close();
+    }
+  }
+
+  Future<void> _yakinDuraklariGoster() async {
+    if (_yukleniyor || _konumAliniyor) return;
+
+    if (_cihazKonumu == null) {
+      await _konumumuAl();
+    }
+
+    if (!mounted) return;
+
+    final konum = _cihazKonumu;
+    final zaman = _konumAlinmaZamani;
+
+    if (konum == null) return;
+
+    if (zaman == null || !konumZamaniGecerli(zaman, DateTime.now())) {
+      _hataGoster('Konum ölçümü eskidi. Konumunu yenileyip tekrar dene.');
+      return;
+    }
+
+    final istek = _yakinDurakIstek(
+      '/duraklar/yakin',
+      parametreler: {
+        'enlem': '${konum['enlem']}',
+        'boylam': '${konum['boylam']}',
+        'yaricap_metre': '1000',
+        'limit': '10',
+      },
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Yakınımdaki duraklar'),
+        content: SizedBox(
+          width: 480,
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: istek,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return const Text(
+                  'Duraklar alınamadı. Bağlantını kontrol edip tekrar dene.',
+                );
+              }
+
+              final hamDuraklar = snapshot.data!['duraklar'];
+
+              if (hamDuraklar is! List) {
+                return const Text('Durak bilgisi okunamadı.');
+              }
+
+              final duraklar = hamDuraklar
+                  .whereType<Map>()
+                  .map((d) => Map<String, dynamic>.from(d))
+                  .toList();
+
+              if (duraklar.isEmpty) {
+                return const Text('1 km çevrede kayıtlı durak bulunamadı.');
+              }
+
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Mesafeler kuş uçuşudur; yürüyüş mesafesi değildir. '
+                      'Hatları görmek için bir durağa dokun.',
+                    ),
+                    const SizedBox(height: 8),
+                    for (final durak in duraklar)
+                      _YakinDurakSatiri(
+                        durak: durak,
+                        hatlariGetir: (kod) => _yakinDurakIstek(
+                          '/duraklar/${Uri.encodeComponent(kod)}/hatlar',
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Kapat'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _baslangicAraclari() {
     final r = _renk;
     final nokta = _cihazKonumu;
@@ -1371,6 +1495,16 @@ class _RotaEkraniState extends State<RotaEkrani> {
             );
           },
         ),
+
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _yukleniyor || _konumAliniyor
+              ? null
+              : _yakinDuraklariGoster,
+          icon: const Icon(Icons.directions_bus_outlined),
+          label: const Text('Yakınımdaki duraklar'),
+        ),
+
         if (nokta != null) ...[
           const SizedBox(height: 8),
           Container(
@@ -1834,9 +1968,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             _basSecim = basDurakKodlari != null
                 ? {
                     'tur': 'durak_grubu',
-                    'durak_kodlari': List<String>.from(
-                      basDurakKodlari
-                    ),
+                    'durak_kodlari': List<String>.from(basDurakKodlari),
                     'ad': basAd,
                   }
                 : basDurakKodu != null
@@ -1848,9 +1980,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
             _hedefSecim = hedefDurakKodlari != null
                 ? {
                     'tur': 'durak_grubu',
-                    'durak_kodlari': List<String>.from(
-                      hedefDurakKodlari
-                    ),
+                    'durak_kodlari': List<String>.from(hedefDurakKodlari),
                     'ad': hedefAd,
                   }
                 : hedefDurakKodu != null
@@ -3189,6 +3319,91 @@ class _RotaEkraniState extends State<RotaEkrani> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _YakinDurakSatiri extends StatefulWidget {
+  const _YakinDurakSatiri({required this.durak, required this.hatlariGetir});
+
+  final Map<String, dynamic> durak;
+  final Future<Map<String, dynamic>> Function(String) hatlariGetir;
+
+  @override
+  State<_YakinDurakSatiri> createState() => _YakinDurakSatiriState();
+}
+
+class _YakinDurakSatiriState extends State<_YakinDurakSatiri> {
+  Future<Map<String, dynamic>>? _hatIstegi;
+
+  @override
+  Widget build(BuildContext context) {
+    final kod = widget.durak['durak_kodu']?.toString() ?? '';
+    final ad = widget.durak['durak_adi']?.toString() ?? 'Durak';
+    final mesafe = widget.durak['mesafe_metre'];
+
+    final mesafeMetni = mesafe is num
+        ? '${mesafe.round()} m kuş uçuşu'
+        : 'Mesafe bilinmiyor';
+
+    return ExpansionTile(
+      title: Text(ad),
+      subtitle: Text('$kod · $mesafeMetni'),
+      onExpansionChanged: (acik) {
+        if (acik && _hatIstegi == null && kod.isNotEmpty) {
+          setState(() {
+            _hatIstegi = widget.hatlariGetir(kod);
+          });
+        }
+      },
+      children: [
+        if (_hatIstegi != null)
+          FutureBuilder<Map<String, dynamic>>(
+            future: _hatIstegi,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError || !snapshot.hasData) {
+                return const ListTile(title: Text('Hatlar alınamadı.'));
+              }
+
+              final hamHatlar = snapshot.data!['hatlar'];
+
+              if (hamHatlar is! List) {
+                return const ListTile(title: Text('Hat bilgisi okunamadı.'));
+              }
+
+              final hatlar =
+                  hamHatlar
+                      .whereType<Map>()
+                      .map((h) => h['hat_kodu']?.toString() ?? '')
+                      .where((kod) => kod.isNotEmpty)
+                      .toSet()
+                      .toList()
+                    ..sort();
+
+              if (hatlar.isEmpty) {
+                return const ListTile(
+                  title: Text('Bu durak için kayıtlı hat bulunamadı.'),
+                );
+              }
+
+              return Padding(
+                padding: const EdgeInsets.all(12),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [for (final hat in hatlar) Chip(label: Text(hat))],
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }
