@@ -552,6 +552,7 @@ def ana_sayfa():
 def saglik_kontrolu():
     return {"durum": "çalışıyor"}
 
+
 @app.get("/hat/{hat_kodu}/saatler", tags=["Backend ve Rota"])
 def hat_sefer_saatleri(
     hat_kodu: str,
@@ -614,6 +615,27 @@ def sonraki_sefer(
         "gun": bugun,
         "sonraki_saat": en_yakin,
         "kalan_dakika": en_kucuk_fark,
+    }
+
+
+@app.get("/hat/{hat_kodu}/duraklar", tags=["Backend ve Rota"])
+def hat_duraklari(
+    hat_kodu: str,
+    yon: Literal["gidis", "donus"] = "gidis",
+):
+    hat = hat_kodu.strip()
+    durak_satirlari = hat_duraklarini_getir(hat, yon, 1, 9999)
+    duraklar = duraklari_jsona_cevir(durak_satirlari)
+
+    satirlar, _ = _duraklari_yukle()
+    duraklar = harita_koordinatlarini_ekle(duraklar, satirlar)
+
+    return {
+        "basarili": True,
+        "hat_kodu": hat,
+        "yon": yon,
+        "durak_sayisi": len(duraklar),
+        "duraklar": duraklar,
     }
 
 

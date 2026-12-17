@@ -15,12 +15,10 @@ import 'api_ayarlari.dart';
 import 'arama_gecmisi.dart';
 import 'sefer_saatleri_dialog.dart';
 import 'tema_ayarlari.dart';
-
 import 'sesli_komut_dugmesi.dart';
-
 import 'sonraki_sefer_rozeti.dart';
-
 import 'kisayollar.dart';
+import 'hat_duraklari_dialog.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -115,7 +113,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _gecmisDeposu = const AramaGecmisiDeposu();
   List<KayitliRota> _sonAramalar = [];
   List<KayitliRota> _favoriRotalar = [];
-  String _siralama = 'varsayilan'; // 'varsayilan'  'en_az_yurume'  'en_kisa_sure'  'en_az_aktarma'
+  String _siralama = 'varsayilan'; // 'varsayilan' | 'en_az_yurume' | 'en_kisa_sure' | 'en_az_aktarma'
   final _kisayolDeposu = const KisayolDeposu();
   Map<String, String> _kisayollar = {};
 
@@ -262,112 +260,112 @@ class _RotaEkraniState extends State<RotaEkrani> {
   }
 
   Future<void> _kisayollariYukle() async {
-  final veri = await _kisayolDeposu.getir();
-  if (!mounted) return;
-  setState(() => _kisayollar = veri);
-}
+    final veri = await _kisayolDeposu.getir();
+    if (!mounted) return;
+    setState(() => _kisayollar = veri);
+  }
 
-Future<void> _kisayolKullan(String etiket) async {
-  final mevcut = _kisayollar[etiket];
-  if (mevcut == null || mevcut.isEmpty) {
-    final girilen = await kisayolDuzenleDialog(context, etiket: etiket);
+  Future<void> _kisayolKullan(String etiket) async {
+    final mevcut = _kisayollar[etiket];
+    if (mevcut == null || mevcut.isEmpty) {
+      final girilen = await kisayolDuzenleDialog(context, etiket: etiket);
+      if (!mounted || girilen == null) return;
+      final guncel = await _kisayolDeposu.kaydet(etiket, girilen);
+      if (!mounted) return;
+      setState(() => _kisayollar = guncel);
+      return;
+    }
+
+    setState(() {
+      _tekSatirModu = false;
+      _hedefKoordinati = null;
+      _hedefSecim = null;
+      _hedef.text = mevcut;
+      _sonuc = null;
+      _mesaj = null;
+    });
+  }
+
+  Future<void> _kisayolDuzenle(String etiket) async {
+    final girilen = await kisayolDuzenleDialog(
+      context,
+      etiket: etiket,
+      mevcutYer: _kisayollar[etiket],
+    );
     if (!mounted || girilen == null) return;
     final guncel = await _kisayolDeposu.kaydet(etiket, girilen);
     if (!mounted) return;
     setState(() => _kisayollar = guncel);
-    return;
   }
 
-  setState(() {
-    _tekSatirModu = false;
-    _hedefKoordinati = null;
-    _hedefSecim = null;
-    _hedef.text = mevcut;
-    _sonuc = null;
-    _mesaj = null;
-  });
-}
+  Widget _kisayolCubugu() {
+    final r = _renk;
+    const ogeler = [
+      ('Ev', Icons.home_rounded),
+      ('Okul', Icons.school_rounded),
+      ('İş', Icons.work_rounded),
+    ];
 
-Future<void> _kisayolDuzenle(String etiket) async {
-  final girilen = await kisayolDuzenleDialog(
-    context,
-    etiket: etiket,
-    mevcutYer: _kisayollar[etiket],
-  );
-  if (!mounted || girilen == null) return;
-  final guncel = await _kisayolDeposu.kaydet(etiket, girilen);
-  if (!mounted) return;
-  setState(() => _kisayollar = guncel);
-}
-
-Widget _kisayolCubugu() {
-  final r = _renk;
-  const ogeler = [
-    ('Ev', Icons.home_rounded),
-    ('Okul', Icons.school_rounded),
-    ('İş', Icons.work_rounded),
-  ];
-
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        for (final (etiket, ikon) in ogeler)
-          Builder(
-            builder: (context) {
-              final yer = _kisayollar[etiket];
-              final tanimli = yer != null && yer.isNotEmpty;
-              return InkWell(
-                onTap: _yukleniyor || _konumAliniyor
-                    ? null
-                    : () => _kisayolKullan(etiket),
-                onLongPress: _yukleniyor || _konumAliniyor
-                    ? null
-                    : () => _kisayolDuzenle(etiket),
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tanimli ? r.primarySoft : r.surfaceAlt,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: tanimli
-                          ? r.primary.withValues(alpha: 0.3)
-                          : r.border,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final (etiket, ikon) in ogeler)
+            Builder(
+              builder: (context) {
+                final yer = _kisayollar[etiket];
+                final tanimli = yer != null && yer.isNotEmpty;
+                return InkWell(
+                  onTap: _yukleniyor || _konumAliniyor
+                      ? null
+                      : () => _kisayolKullan(etiket),
+                  onLongPress: _yukleniyor || _konumAliniyor
+                      ? null
+                      : () => _kisayolDuzenle(etiket),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        ikon,
-                        size: 15,
-                        color: tanimli ? r.primary : r.textMuted,
+                    decoration: BoxDecoration(
+                      color: tanimli ? r.primarySoft : r.surfaceAlt,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: tanimli
+                            ? r.primary.withValues(alpha: 0.3)
+                            : r.border,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        tanimli ? etiket : '$etiket ekle',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          ikon,
+                          size: 15,
                           color: tanimli ? r.primary : r.textMuted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          tanimli ? etiket : '$etiket ekle',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: tanimli ? r.primary : r.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-      ],
-    ),
-  );
-}
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _mevcutRotayiFavoriYap() async {
     final bas = _baslangic.text.trim();
@@ -1525,7 +1523,7 @@ Widget _kisayolCubugu() {
     });
   }
 
-  Future<Map<String, dynamic>> _yakinDurakIstek(
+  Future<JsonMap> _yakinDurakIstek(
     String yol, {
     Map<String, String>? parametreler,
   }) async {
@@ -1545,7 +1543,7 @@ Widget _kisayolCubugu() {
         throw const FormatException('Sunucu yanıtı geçersiz.');
       }
 
-      return Map<String, dynamic>.from(veri);
+      return JsonMap.from(veri);
     } finally {
       istemci.close();
     }
@@ -1586,7 +1584,7 @@ Widget _kisayolCubugu() {
         title: const Text('Yakınımdaki duraklar'),
         content: SizedBox(
           width: 480,
-          child: FutureBuilder<Map<String, dynamic>>(
+          child: FutureBuilder<JsonMap>(
             future: istek,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -1608,8 +1606,8 @@ Widget _kisayolCubugu() {
               }
 
               final duraklar = hamDuraklar
-                  .whereType<Map>()
-                  .map((d) => Map<String, dynamic>.from(d))
+                  .whereType()
+                  .map((d) => JsonMap.from(d))
                   .toList();
 
               if (duraklar.isEmpty) {
@@ -1729,7 +1727,6 @@ Widget _kisayolCubugu() {
             );
           },
         ),
-
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _yukleniyor || _konumAliniyor
@@ -1738,7 +1735,6 @@ Widget _kisayolCubugu() {
           icon: const Icon(Icons.directions_bus_outlined),
           label: const Text('Yakınımdaki duraklar'),
         ),
-
         if (nokta != null) ...[
           const SizedBox(height: 8),
           Container(
@@ -2759,7 +2755,6 @@ Widget _kisayolCubugu() {
                       ],
                     ),
                   ),
-                if (tahminiDakika != null)
                 SonrakiSeferRozeti(
                   hatKodu: aktarmali
                       ? (birinci['hat_kodu']?.toString() ?? '')
@@ -2768,6 +2763,7 @@ Widget _kisayolCubugu() {
                       ? (birinci['yon']?.toString() ?? 'gidis')
                       : (secenek['yon']?.toString() ?? 'gidis'),
                 ),
+                if (tahminiDakika != null)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -2868,6 +2864,42 @@ Widget _kisayolCubugu() {
                     },
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (!aktarmali)
+                  OutlinedButton.icon(
+                    icon: Icon(
+                      Icons.list_alt_rounded,
+                      size: 17,
+                      color: r.primary,
+                    ),
+                    label: const Text('Tüm duraklar'),
+                    onPressed: () => hatDuraklariGoster(
+                      context,
+                      hatKodu: secenek['hat_kodu']?.toString() ?? '',
+                      baslangicYonu: secenek['yon']?.toString() ?? 'gidis',
+                    ),
+                  )
+                else
+                  for (final etap in etaplar)
+                    OutlinedButton.icon(
+                      icon: Icon(
+                        Icons.list_alt_rounded,
+                        size: 16,
+                        color: r.primary,
+                      ),
+                      label: Text('${etap['hat_kodu']} durakları'),
+                      onPressed: () => hatDuraklariGoster(
+                        context,
+                        hatKodu: etap['hat_kodu']?.toString() ?? '',
+                        baslangicYonu: etap['yon']?.toString() ?? 'gidis',
+                      ),
+                    ),
               ],
             ),
             _binisSecenekleri(secenek),
@@ -3579,16 +3611,16 @@ class _YakinDurakSatiri extends StatefulWidget {
     required this.onSec,
   });
 
-  final Map<String, dynamic> durak;
+  final JsonMap durak;
   final void Function(bool baslangic) onSec;
-  final Future<Map<String, dynamic>> Function(String) hatlariGetir;
+  final Future<JsonMap> Function(String) hatlariGetir;
 
   @override
   State<_YakinDurakSatiri> createState() => _YakinDurakSatiriState();
 }
 
 class _YakinDurakSatiriState extends State<_YakinDurakSatiri> {
-  Future<Map<String, dynamic>>? _hatIstegi;
+  Future<JsonMap>? _hatIstegi;
 
   @override
   Widget build(BuildContext context) {
@@ -3627,7 +3659,7 @@ class _YakinDurakSatiriState extends State<_YakinDurakSatiri> {
           ],
         ),
         if (_hatIstegi != null)
-          FutureBuilder<Map<String, dynamic>>(
+          FutureBuilder<JsonMap>(
             future: _hatIstegi,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -3649,7 +3681,7 @@ class _YakinDurakSatiriState extends State<_YakinDurakSatiri> {
 
               final hatlar =
                   hamHatlar
-                      .whereType<Map>()
+                      .whereType()
                       .map((h) => h['hat_kodu']?.toString() ?? '')
                       .where((kod) => kod.isNotEmpty)
                       .toSet()
