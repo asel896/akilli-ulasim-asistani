@@ -72,7 +72,11 @@ _ESDEGERLER = {
     "caddesi": "cadde",
     "sok": "sokak",
     "sk": "sokak",
+    "skk": "sokak",
     "sokagi": "sokak",
+    "mah": "mahallesi",
+    "mahalle": "mahallesi",
+    "mh": "mahallesi",
 }
 
 _ACIKLAMALAR = {
@@ -275,14 +279,26 @@ def _uygun_sonuc(sonuc):
         sonuc.get("category")
         or sonuc.get("class")
     )
+    adres_turu = sonuc.get("addresstype")
+    ad_parcasi = (
+        f"{sonuc.get('name') or ''} "
+        f"{str(sonuc.get('display_name', '')).split(',')[0]}"
+    )
+    mahalle_adi = bool(
+        set(_temizle(ad_parcasi).split()) & {"mahalle", "mahallesi"}
+    )
+    ust_idari_blok = {
+        "country", "state", "province", "region",
+        "county", "city", "city_district", "town", "municipality",
+    }
+    mahalle_mi = (
+        adres_turu in {"suburb", "quarter", "neighbourhood"}
+        or (mahalle_adi and adres_turu not in ust_idari_blok)
+    )
 
-    if (
+    if not mahalle_mi and (
         kategori == "boundary"
-        or sonuc.get("addresstype") in {
-            "country", "state", "region", "county",
-            "city", "town", "village", "municipality",
-            "suburb", "quarter", "neighbourhood",
-        }
+        or adres_turu in (ust_idari_blok | {"village"})
     ):
         return None
 

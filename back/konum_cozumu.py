@@ -35,6 +35,10 @@ _GOREV_EKLERI = {
     "avm", "merkez", "merkezi", "sube", "subesi",
     "kafe", "cafe", "firin", "firini", "bufe", "bufesi",
     "eczane", "eczanesi", "banka", "bankasi", "pazar", "pazari",
+    "mah", "mahalle", "mahallesi",
+    "cad", "cadde", "caddesi",
+    "sok", "sokak", "sokagi",
+    "blv", "bulv", "bulvar", "bulvari",
 }
 
 
@@ -84,34 +88,33 @@ def _durak_hatlarini_ekle(durak_listesi):
 
 
 def _harita_adaylarini_genis_ara(yer):
-    """Önce doğrudan, bulunamazsa Malatya bağlamı ve sadeleşmiş adla harita adayı arar."""
+    """Önce merkez ilçeler (Battalgazi/Yeşilyurt), bulunamazsa genel Malatya ile arar."""
     metin = str(yer or "").strip()
     if not metin:
         return []
 
+    norm = metni_normalize_et(metin)
+    kelime_seti = set(norm.split())
+
+    # metinde ilce yoksa önce merkez ilcelerle dene
+    if "battalgazi" not in kelime_seti and "yesilyurt" not in kelime_seti:
+        for bolge in ("Battalgazi, Malatya", "Yeşilyurt, Malatya"):
+            adaylar = adres_adaylarini_bul(f"{metin}, {bolge}")
+            if adaylar:
+                return adaylar
+
+    # dogrudan ve Malatya ile dene
     adaylar = adres_adaylarini_bul(metin)
     if adaylar:
         return adaylar
 
-    norm = metni_normalize_et(metin)
-    if "malatya" not in norm.split():
+    if "malatya" not in kelime_seti:
         adaylar = adres_adaylarini_bul(f"{metin}, Malatya")
         if adaylar:
             return adaylar
 
-    # Sondaki genel işletme/mekân eklerini sadeleştirip tekrar dene
-    kelimeler = [
-        k for k in norm.split()
-        if k not in _GOREV_EKLERI and k != "malatya"
-    ]
-    if kelimeler:
-        sade = " ".join(kelimeler)
-        if sade != norm:
-            adaylar = adres_adaylarini_bul(f"{sade}, Malatya")
-            if adaylar:
-                return adaylar
-
     return []
+
 
 def _bitisik_varyantlar(yer):
     kelimeler = metni_normalize_et(yer or "").split()
@@ -549,13 +552,18 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
 
             return sonuc, hata
 
-        adaylar = _harita_adaylarini_genis_ara(yer)
-
         duraklar = (
             _duraklar(yer)
             if tercih == "otomatik"
             else []
         )
+
+        harita_hatasi = None
+        try:
+            adaylar = _harita_adaylarini_genis_ara(yer)
+        except GeocodingError as hata:
+            harita_hatasi = hata
+            adaylar = []
 
         if adaylar:
             kayitlar = harita_adaylarini_kaydet(adaylar)
@@ -582,12 +590,20 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
             if katalog_duz.get("durum") in {"kesin", "secim_gerekli"} and yerler_duz:
                 return _secim(yer, tercih, yerler_duz, [])
 
-            adaylar = _harita_adaylarini_genis_ara(duzeltilmis)
             duraklar = (
                 _duraklar(duzeltilmis)
                 if tercih == "otomatik"
                 else []
             )
+            if harita_hatasi is None:
+                try:
+                    adaylar = _harita_adaylarini_genis_ara(duzeltilmis)
+                except GeocodingError as hata:
+                    harita_hatasi = hata
+                    adaylar = []
+            else:
+                adaylar = []
+
             if adaylar:
                 return _secim(
                     yer,
@@ -603,6 +619,9 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
 
             if benzerler:
                 return _secim(yer, tercih, [], benzerler)
+
+        if harita_hatasi is not None:
+            return _servis_hatasi(yer, tercih, harita_hatasi)
 
         return _bos(yer, tercih), (
             "Harita kaynağında uygun konum "
