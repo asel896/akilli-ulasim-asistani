@@ -579,6 +579,44 @@ def hat_sefer_saatleri(
     }
 
 
+@app.get("/hat/{hat_kodu}/sonraki-sefer", tags=["Backend ve Rota"])
+def sonraki_sefer(
+    hat_kodu: str,
+    yon: Literal["gidis", "donus"] = "gidis",
+):
+    simdi = datetime.now()
+    bugun = GUNLER[simdi.weekday()]
+    saatler = saatleri_jsona_cevir(hat_kodu.strip(), yon, bugun)
+
+    en_yakin = None
+    en_kucuk_fark = None
+    simdi_dk = simdi.hour * 60 + simdi.minute
+
+    for kayit in saatler:
+        saat_str = str(kayit.get("saat") or "")
+        parcalar = saat_str.split(":")
+        if len(parcalar) < 2:
+            continue
+        try:
+            saat_dk = int(parcalar[0]) * 60 + int(parcalar[1])
+        except ValueError:
+            continue
+
+        fark = saat_dk - simdi_dk
+        if fark >= 0 and (en_kucuk_fark is None or fark < en_kucuk_fark):
+            en_kucuk_fark = fark
+            en_yakin = saat_str
+
+    return {
+        "basarili": True,
+        "hat_kodu": hat_kodu.strip(),
+        "yon": yon,
+        "gun": bugun,
+        "sonraki_saat": en_yakin,
+        "kalan_dakika": en_kucuk_fark,
+    }
+
+
 @app.post("/geocode")
 def geocode_endpoint(girdi: GeocodingRequest):
     try:

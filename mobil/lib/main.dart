@@ -18,6 +18,10 @@ import 'tema_ayarlari.dart';
 
 import 'sesli_komut_dugmesi.dart';
 
+import 'sonraki_sefer_rozeti.dart';
+
+import 'kisayollar.dart';
+
 typedef JsonMap = Map<String, dynamic>;
 
 void main() => runApp(const UlasimApp());
@@ -111,13 +115,121 @@ class _RotaEkraniState extends State<RotaEkrani> {
   final _gecmisDeposu = const AramaGecmisiDeposu();
   List<KayitliRota> _sonAramalar = [];
   List<KayitliRota> _favoriRotalar = [];
+  String _siralama = 'varsayilan'; // 'varsayilan'  'en_az_yurume'  'en_kisa_sure'  'en_az_aktarma'
+  final _kisayolDeposu = const KisayolDeposu();
+  Map<String, String> _kisayollar = {};
 
   TemaRenkleri get _renk => TemaRenkleri.of(context);
+
+  double _toplamYurumeMetre(JsonMap secenek) {
+    final binis = _nesne(secenek['binis_duragi']);
+    final inis = _nesne(secenek['inis_duragi']);
+    final bas = (binis['mesafe_metre'] as num?)?.toDouble() ?? 0;
+    final son = (inis['mesafe_metre'] as num?)?.toDouble() ?? 0;
+
+    var aktarma = 0.0;
+    final hamAktarmalar = _liste(secenek['aktarmalar']);
+    if (hamAktarmalar.isNotEmpty) {
+      for (final a in hamAktarmalar) {
+        aktarma +=
+            ((_nesne(a)['yaklasik_mesafe_metre'] as num?)?.toDouble() ?? 0);
+      }
+    } else if (_nesne(secenek['aktarma']).isNotEmpty) {
+      aktarma =
+          ((_nesne(secenek['aktarma'])['yaklasik_mesafe_metre'] as num?)
+              ?.toDouble() ??
+          0);
+    }
+
+    return bas + son + aktarma;
+  }
+
+  int _aktarmaSayisi(JsonMap secenek) {
+    if (secenek['ucuncu_hat'] is Map) return 2;
+    if (secenek['birinci_hat'] is Map) return 1;
+    return 0;
+  }
+
+  double _tahminiSureSkoru(JsonMap secenek) {
+    final aktarma = _aktarmaSayisi(secenek);
+    final durakSayisi = aktarma > 0
+        ? (secenek['toplam_durak_araligi'] as num?)?.toDouble() ?? 999
+        : (secenek['durak_araligi'] as num?)?.toDouble() ?? 999;
+    final yurumeDk = _toplamYurumeMetre(secenek) / 75.0;
+    return (durakSayisi * 1.5) + yurumeDk + (aktarma * 5.0);
+  }
+
+  List<dynamic> _sirala(List<dynamic> kaynak) {
+    final kopya = List<dynamic>.from(kaynak);
+    if (_siralama == 'varsayilan') return kopya;
+
+    kopya.sort((a, b) {
+      final sa = _nesne(a);
+      final sb = _nesne(b);
+      if (_siralama == 'en_az_yurume') {
+        return _toplamYurumeMetre(sa).compareTo(_toplamYurumeMetre(sb));
+      }
+      if (_siralama == 'en_kisa_sure') {
+        return _tahminiSureSkoru(sa).compareTo(_tahminiSureSkoru(sb));
+      }
+      if (_siralama == 'en_az_aktarma') {
+        return _aktarmaSayisi(sa).compareTo(_aktarmaSayisi(sb));
+      }
+      return 0;
+    });
+
+    return kopya;
+  }
+
+  Widget _siralamaCubugu() {
+    final r = _renk;
+    const secenekler = [
+      ('varsayilan', 'Varsayılan'),
+      ('en_az_yurume', 'En az yürüme'),
+      ('en_kisa_sure', 'En kısa süre'),
+      ('en_az_aktarma', 'En az aktarma'),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 2),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (deger, etiket) in secenekler) ...[
+              ChoiceChip(
+                label: Text(
+                  etiket,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: _siralama == deger
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                  ),
+                ),
+                selected: _siralama == deger,
+                selectedColor: r.primarySoft,
+                checkmarkColor: r.primary,
+                side: BorderSide(
+                  color: _siralama == deger
+                      ? r.primary.withValues(alpha: 0.35)
+                      : r.border,
+                ),
+                onSelected: (_) => setState(() => _siralama = deger),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     _gecmisiYukle();
+    _kisayollariYukle();
   }
 
   Future<void> _gecmisiYukle() async {
@@ -148,6 +260,114 @@ class _RotaEkraniState extends State<RotaEkrani> {
       _mesaj = null;
     });
   }
+
+  Future<void> _kisayollariYukle() async {
+  final veri = await _kisayolDeposu.getir();
+  if (!mounted) return;
+  setState(() => _kisayollar = veri);
+}
+
+Future<void> _kisayolKullan(String etiket) async {
+  final mevcut = _kisayollar[etiket];
+  if (mevcut == null || mevcut.isEmpty) {
+    final girilen = await kisayolDuzenleDialog(context, etiket: etiket);
+    if (!mounted || girilen == null) return;
+    final guncel = await _kisayolDeposu.kaydet(etiket, girilen);
+    if (!mounted) return;
+    setState(() => _kisayollar = guncel);
+    return;
+  }
+
+  setState(() {
+    _tekSatirModu = false;
+    _hedefKoordinati = null;
+    _hedefSecim = null;
+    _hedef.text = mevcut;
+    _sonuc = null;
+    _mesaj = null;
+  });
+}
+
+Future<void> _kisayolDuzenle(String etiket) async {
+  final girilen = await kisayolDuzenleDialog(
+    context,
+    etiket: etiket,
+    mevcutYer: _kisayollar[etiket],
+  );
+  if (!mounted || girilen == null) return;
+  final guncel = await _kisayolDeposu.kaydet(etiket, girilen);
+  if (!mounted) return;
+  setState(() => _kisayollar = guncel);
+}
+
+Widget _kisayolCubugu() {
+  final r = _renk;
+  const ogeler = [
+    ('Ev', Icons.home_rounded),
+    ('Okul', Icons.school_rounded),
+    ('İş', Icons.work_rounded),
+  ];
+
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final (etiket, ikon) in ogeler)
+          Builder(
+            builder: (context) {
+              final yer = _kisayollar[etiket];
+              final tanimli = yer != null && yer.isNotEmpty;
+              return InkWell(
+                onTap: _yukleniyor || _konumAliniyor
+                    ? null
+                    : () => _kisayolKullan(etiket),
+                onLongPress: _yukleniyor || _konumAliniyor
+                    ? null
+                    : () => _kisayolDuzenle(etiket),
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tanimli ? r.primarySoft : r.surfaceAlt,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: tanimli
+                          ? r.primary.withValues(alpha: 0.3)
+                          : r.border,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        ikon,
+                        size: 15,
+                        color: tanimli ? r.primary : r.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        tanimli ? etiket : '$etiket ekle',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: tanimli ? r.primary : r.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    ),
+  );
+}
 
   Future<void> _mevcutRotayiFavoriYap() async {
     final bas = _baslangic.text.trim();
@@ -1409,6 +1629,20 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     for (final durak in duraklar)
                       _YakinDurakSatiri(
                         durak: durak,
+                        onSec: (baslangic) {
+                          final kod = durak['durak_kodu']?.toString() ?? '';
+                          if (kod.isEmpty) return;
+
+                          Navigator.pop(dialogContext);
+
+                          setState(() => _tekSatirModu = false);
+
+                          _oneriSec(baslangic, {
+                            'tur': 'durak',
+                            'durak_kodu': kod,
+                            'ad': _durakAdi(durak),
+                          });
+                        },
                         hatlariGetir: (kod) => _yakinDurakIstek(
                           '/duraklar/${Uri.encodeComponent(kod)}/hatlar',
                         ),
@@ -2526,6 +2760,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
                     ),
                   ),
                 if (tahminiDakika != null)
+                SonrakiSeferRozeti(
+                  hatKodu: aktarmali
+                      ? (birinci['hat_kodu']?.toString() ?? '')
+                      : (secenek['hat_kodu']?.toString() ?? ''),
+                  yon: aktarmali
+                      ? (birinci['yon']?.toString() ?? 'gidis')
+                      : (secenek['yon']?.toString() ?? 'gidis'),
+                ),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -2678,19 +2920,23 @@ class _RotaEkraniState extends State<RotaEkrani> {
     final liste = _liste(_sonuc?['secenekler']);
     final kayitliSayisi = _favoriRotalar.length + _sonAramalar.length;
 
-    final anaSecenekler = liste
-        .where(
-          (s) =>
-              _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] != true,
-        )
-        .toList();
+    final anaSecenekler = _sirala(
+      liste
+          .where(
+            (s) =>
+                _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] != true,
+          )
+          .toList(),
+    );
 
-    final digerBinisler = liste
-        .where(
-          (s) =>
-              _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] == true,
-        )
-        .toList();
+    final digerBinisler = _sirala(
+      liste
+          .where(
+            (s) =>
+                _nesne(_nesne(s)['binis_duragi'])['baska_binis_duragi'] == true,
+          )
+          .toList(),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -2964,6 +3210,7 @@ class _RotaEkraniState extends State<RotaEkrani> {
                           ],
                         ),
                         const SizedBox(height: 12),
+                        _kisayolCubugu(),
                         SegmentedButton<bool>(
                           segments: const [
                             ButtonSegment<bool>(
@@ -3261,6 +3508,8 @@ class _RotaEkraniState extends State<RotaEkrani> {
                   _anlasilanKonum('hedef', 'Anlaşılan hedef'),
                 ],
                 const SizedBox(height: 10),
+                if (anaSecenekler.length > 1 || digerBinisler.length > 1)
+                  _siralamaCubugu(),
                 ...anaSecenekler.map((s) => _rotaKarti(_nesne(s))),
                 if (anaSecenekler.isEmpty && digerBinisler.isNotEmpty)
                   Padding(
@@ -3324,9 +3573,14 @@ class _RotaEkraniState extends State<RotaEkrani> {
 }
 
 class _YakinDurakSatiri extends StatefulWidget {
-  const _YakinDurakSatiri({required this.durak, required this.hatlariGetir});
+  const _YakinDurakSatiri({
+    required this.durak,
+    required this.hatlariGetir,
+    required this.onSec,
+  });
 
   final Map<String, dynamic> durak;
+  final void Function(bool baslangic) onSec;
   final Future<Map<String, dynamic>> Function(String) hatlariGetir;
 
   @override
@@ -3357,6 +3611,21 @@ class _YakinDurakSatiriState extends State<_YakinDurakSatiri> {
         }
       },
       children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => widget.onSec(true),
+              child: const Text('Başlangıç seç'),
+            ),
+            TextButton(
+              onPressed: () => widget.onSec(false),
+              child: const Text('Hedef seç'),
+            ),
+          ],
+        ),
         if (_hatIstegi != null)
           FutureBuilder<Map<String, dynamic>>(
             future: _hatIstegi,
