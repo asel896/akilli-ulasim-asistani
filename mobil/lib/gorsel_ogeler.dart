@@ -12,7 +12,7 @@ bool _animasyonlarKapaliMi(BuildContext context) {
   return testModu;
 }
 
-/// "Yolculuk nereye?" başlığı ve altında hareketli noktalı hat çizgisi
+/// "Yolculuk nereye?" başlığı ve altında durak noktalı, akışlı mini güzergâh çizgisi.
 class YolculukBasligi extends StatefulWidget {
   const YolculukBasligi({super.key});
 
@@ -24,7 +24,7 @@ class _YolculukBasligiState extends State<YolculukBasligi>
     with SingleTickerProviderStateMixin {
   late final AnimationController _kontrolcu = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3500),
+    duration: const Duration(milliseconds: 4200),
   );
 
   @override
@@ -32,9 +32,9 @@ class _YolculukBasligiState extends State<YolculukBasligi>
     super.didChangeDependencies();
     if (_animasyonlarKapaliMi(context)) {
       _kontrolcu.stop();
-      _kontrolcu.value = 0;
+      _kontrolcu.value = 0.45;
     } else if (!_kontrolcu.isAnimating) {
-      _kontrolcu.repeat(reverse: true);
+      _kontrolcu.repeat();
     }
   }
 
@@ -48,88 +48,230 @@ class _YolculukBasligiState extends State<YolculukBasligi>
   Widget build(BuildContext context) {
     final renkler = Theme.of(context).colorScheme;
     final koyuTema = Theme.of(context).brightness == Brightness.dark;
-    final ilkNokta = koyuTema
-        ? renkler.primaryContainer
-        : Color.lerp(renkler.primary, renkler.surface, 0.55)!;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 12),
+      padding: const EdgeInsets.only(top: 2, bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Yolculuk nereye?',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+          Text.rich(
+            TextSpan(
+              style: TextStyle(
+                fontSize: 25,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: renkler.onSurface,
+              ),
+              children: [
+                const TextSpan(text: 'Yolculuk '),
+                TextSpan(
+                  text: 'nereye?',
+                  style: TextStyle(color: renkler.primary),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 14,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final genislik = constraints.maxWidth;
-                return AnimatedBuilder(
-                  animation: _kontrolcu,
-                  builder: (context, _) {
-                    final ilerleme = Curves.easeInOut.transform(
-                      _kontrolcu.value,
-                    );
-                    final x = (genislik - 12).clamp(0.0, double.infinity) *
-                        ilerleme;
-                    return Stack(
-                      alignment: Alignment.centerLeft,
-                      children: [
-                        Container(
-                          height: 3,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: renkler.primary.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                        const Positioned(
-                          left: 0,
-                          child: SizedBox(width: 12, height: 12),
-                        ),
-                        Positioned(
-                          left: 0,
-                          child: CircleAvatar(
-                            radius: 5,
-                            backgroundColor: ilkNokta,
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          child: CircleAvatar(
-                            radius: 5,
-                            backgroundColor: renkler.primary,
-                          ),
-                        ),
-                        Positioned(
-                          left: x,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: renkler.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: renkler.surface,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
+          RepaintBoundary(
+            child: SizedBox(
+              width: double.infinity,
+              height: 22,
+              child: CustomPaint(
+                painter: _BaslikCizgiRessami(
+                  animasyon: _kontrolcu,
+                  anaRenk: renkler.primary,
+                  yuzeyRenk: renkler.surface,
+                  koyuTema: koyuTema,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _BaslikCizgiRessami extends CustomPainter {
+  _BaslikCizgiRessami({
+    required this.animasyon,
+    required this.anaRenk,
+    required this.yuzeyRenk,
+    required this.koyuTema,
+  }) : super(repaint: animasyon);
+
+  final Animation<double> animasyon;
+  final Color anaRenk;
+  final Color yuzeyRenk;
+  final bool koyuTema;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    if (w <= 36) return;
+
+    final cy = size.height / 2;
+    const basX = 11.0;
+    final sonX = w - 11.0;
+    final mesafe = sonX - basX;
+
+    final t = animasyon.value;
+    final yolIlerleme = Curves.easeInOutCubic.transform(
+      (t / 0.82).clamp(0.0, 1.0),
+    );
+    final girisOpak = (t / 0.08).clamp(0.0, 1.0);
+    final cikisOpak = t > 0.88 ? ((1.0 - t) / 0.12).clamp(0.0, 1.0) : 1.0;
+    final opak = girisOpak * cikisOpak;
+    final aktifX = basX + mesafe * yolIlerleme;
+
+    // 1) Arka plan ray çizgisi
+    final rayRengi = anaRenk.withValues(alpha: koyuTema ? 0.22 : 0.16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(basX, cy - 1.5, sonX, cy + 1.5),
+        const Radius.circular(999),
+      ),
+      Paint()..color = rayRengi,
+    );
+
+    // 2) Aracın arkasında yumuşak geçişli aktif hat izi
+    if (aktifX > basX + 1 && opak > 0.01) {
+      final izRect = Rect.fromLTRB(basX, cy - 1.75, aktifX, cy + 1.75);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(izRect, const Radius.circular(999)),
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              anaRenk.withValues(alpha: 0.18 * opak),
+              anaRenk.withValues(alpha: 0.85 * opak),
+            ],
+          ).createShader(izRect),
+      );
+    }
+
+    // 3) Ara durak noktaları (araç geçtikçe yanar)
+    for (final oran in const [0.34, 0.68]) {
+      final dx = basX + mesafe * oran;
+      final gecildi = yolIlerleme >= oran && opak > 0.05;
+      canvas.drawCircle(
+        Offset(dx, cy),
+        3.6,
+        Paint()..color = yuzeyRenk,
+      );
+      canvas.drawCircle(
+        Offset(dx, cy),
+        3.0,
+        Paint()
+          ..color = gecildi
+              ? anaRenk.withValues(alpha: 0.9 * opak)
+              : anaRenk.withValues(alpha: koyuTema ? 0.35 : 0.28)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
+
+    // 4) Sol başlangıç halkası
+    canvas.drawCircle(Offset(basX, cy), 4.6, Paint()..color = yuzeyRenk);
+    canvas.drawCircle(
+      Offset(basX, cy),
+      4.2,
+      Paint()
+        ..color = anaRenk.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+
+    // 5) Sağ hedef noktası + varış halkası
+    if (t >= 0.76 && t <= 0.96) {
+      final pulseT = ((t - 0.76) / 0.20).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        Offset(sonX, cy),
+        4.8 + pulseT * 5.2,
+        Paint()
+          ..color = anaRenk.withValues(alpha: (1.0 - pulseT) * 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
+    canvas.drawCircle(
+      Offset(sonX, cy),
+      6.8,
+      Paint()..color = anaRenk.withValues(alpha: koyuTema ? 0.20 : 0.13),
+    );
+    canvas.drawCircle(Offset(sonX, cy), 4.2, Paint()..color = anaRenk);
+
+    // 6) Hareketli mini otobüs kapsülü
+    if (opak > 0.01) {
+      final kapsul = RRect.fromLTRBAndCorners(
+        aktifX - 10.0,
+        cy - 5.2,
+        aktifX + 10.0,
+        cy + 5.2,
+        topLeft: const Radius.circular(3.5),
+        topRight: const Radius.circular(5.2),
+        bottomLeft: const Radius.circular(3.0),
+        bottomRight: const Radius.circular(3.0),
+      );
+
+      // Çizgiden net ayrılması için ince yüzey çerçevesi
+      canvas.drawRRect(
+        kapsul.inflate(1.4),
+        Paint()..color = yuzeyRenk.withValues(alpha: 0.92 * opak),
+      );
+      canvas.drawRRect(
+        kapsul,
+        Paint()..color = anaRenk.withValues(alpha: opak),
+      );
+
+      // Minik camlar
+      final camBoya = Paint()
+        ..color = yuzeyRenk.withValues(alpha: 0.88 * opak);
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          aktifX - 6.8,
+          cy - 2.6,
+          aktifX - 2.6,
+          cy + 0.8,
+          const Radius.circular(1.0),
+        ),
+        camBoya,
+      );
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          aktifX - 1.2,
+          cy - 2.6,
+          aktifX + 3.0,
+          cy + 0.8,
+          const Radius.circular(1.0),
+        ),
+        camBoya,
+      );
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          aktifX + 4.4,
+          cy - 2.6,
+          aktifX + 7.8,
+          cy + 1.0,
+          const Radius.circular(1.2),
+        ),
+        camBoya,
+      );
+
+      // Ön far noktası
+      canvas.drawCircle(
+        Offset(aktifX + 8.4, cy + 2.6),
+        1.1,
+        Paint()..color = const Color(0xFFFFE58F).withValues(alpha: opak),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BaslikCizgiRessami oldDelegate) =>
+      oldDelegate.anaRenk != anaRenk ||
+      oldDelegate.yuzeyRenk != yuzeyRenk ||
+      oldDelegate.koyuTema != koyuTema;
 }
 
 /// Hat numarasını gövdesinde ve LED tabelasında gösteren kompakt, animasyonlu otobüs.
@@ -157,8 +299,63 @@ class _OtobusCizimiState extends State<OtobusCizimi>
   );
   late final AnimationController _giris = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
+    duration: const Duration(milliseconds: 600),
   );
+  late final CurvedAnimation _girisEgrisi = CurvedAnimation(
+    parent: _giris,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _girisKayma = Tween<Offset>(
+    begin: const Offset(-0.22, 0),
+    end: Offset.zero,
+  ).animate(_girisEgrisi);
+
+  TextPainter? _ledPainter;
+  String _sonLedMetni = '';
+
+  String _aktifLedMetni() {
+    final yazi = widget.hatMetni?.trim() ?? '';
+    final ham = (widget.ledMetni?.trim().isNotEmpty == true)
+        ? widget.ledMetni!.trim()
+        : yazi.split('→').first.trim();
+    return ham.length > 5 ? ham.substring(0, 5) : ham;
+  }
+
+  void _ledPainterGuncelle() {
+    final yeni = _aktifLedMetni();
+    if (yeni == _sonLedMetni && (_ledPainter != null || yeni.isEmpty)) return;
+    _sonLedMetni = yeni;
+    _ledPainter?.dispose();
+    if (yeni.isEmpty) {
+      _ledPainter = null;
+      return;
+    }
+    _ledPainter = TextPainter(
+      text: TextSpan(
+        text: yeni,
+        style: const TextStyle(
+          fontSize: 7.4,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFFFFC14D),
+          letterSpacing: 0.2,
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: 30);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ledPainterGuncelle();
+  }
+
+  @override
+  void didUpdateWidget(covariant OtobusCizimi oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ledPainterGuncelle();
+  }
 
   @override
   void didChangeDependencies() {
@@ -176,8 +373,10 @@ class _OtobusCizimiState extends State<OtobusCizimi>
 
   @override
   void dispose() {
+    _girisEgrisi.dispose();
     _dongu.dispose();
     _giris.dispose();
+    _ledPainter?.dispose();
     super.dispose();
   }
 
@@ -186,9 +385,6 @@ class _OtobusCizimiState extends State<OtobusCizimi>
     final renkler = Theme.of(context).colorScheme;
     final koyuTema = Theme.of(context).brightness == Brightness.dark;
     final yazi = widget.hatMetni?.trim() ?? '';
-    final led = (widget.ledMetni?.trim().isNotEmpty == true)
-        ? widget.ledMetni!.trim()
-        : yazi.split('→').first.trim();
     final yaziRengi = widget.metinRengi ??
         (koyuTema ? const Color(0xFF042F2E) : Colors.white);
 
@@ -224,40 +420,25 @@ class _OtobusCizimiState extends State<OtobusCizimi>
             ),
           );
 
-    final otobus = AnimatedBuilder(
-      animation: Listenable.merge([_dongu, _giris]),
-      child: icerik,
-      builder: (context, child) {
-        final t = _dongu.value;
-        final girisE = Curves.easeOutCubic.transform(_giris.value);
-        final kaymaX = (1.0 - girisE) * -32.0;
-        final zipla = math.sin(t * 2 * math.pi) * 0.8;
-
-        return Opacity(
-          opacity: girisE.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(kaymaX, 0),
-            child: CustomPaint(
-              painter: _OtobusRessami(
-                hareket: t,
-                zipla: zipla,
-                govdeUst: govdeUst,
-                govdeAlt: govdeAlt,
-                seritRenk: seritRenk,
-                yolRenk: yolRenk,
-                ledMetni: led,
-                yaziVar: yazi.isNotEmpty,
-              ),
-              child: yazi.isEmpty
-                  ? child
-                  : Transform.translate(
-                      offset: Offset(0, zipla),
-                      child: child,
-                    ),
+    final otobus = RepaintBoundary(
+      child: FadeTransition(
+        opacity: _girisEgrisi,
+        child: SlideTransition(
+          position: _girisKayma,
+          child: CustomPaint(
+            painter: _OtobusRessami(
+              dongu: _dongu,
+              govdeUst: govdeUst,
+              govdeAlt: govdeAlt,
+              seritRenk: seritRenk,
+              yolRenk: yolRenk,
+              ledPainter: _ledPainter,
+              yaziVar: yazi.isNotEmpty,
             ),
+            child: icerik,
           ),
-        );
-      },
+        ),
+      ),
     );
 
     return yazi.isEmpty ? Center(child: otobus) : otobus;
@@ -265,32 +446,32 @@ class _OtobusCizimiState extends State<OtobusCizimi>
 }
 
 class _OtobusRessami extends CustomPainter {
-  const _OtobusRessami({
-    required this.hareket,
-    required this.zipla,
+  _OtobusRessami({
+    required this.dongu,
     required this.govdeUst,
     required this.govdeAlt,
     required this.seritRenk,
     required this.yolRenk,
-    required this.ledMetni,
+    required this.ledPainter,
     required this.yaziVar,
-  });
+  }) : super(repaint: dongu);
 
-  final double hareket;
-  final double zipla;
+  final Animation<double> dongu;
   final Color govdeUst;
   final Color govdeAlt;
   final Color seritRenk;
   final Color yolRenk;
-  final String ledMetni;
+  final TextPainter? ledPainter;
   final bool yaziVar;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final hareket = dongu.value;
+    final zipla = math.sin(hareket * 2 * math.pi) * 0.75;
     final w = size.width;
     final boya = Paint();
 
-    // Akan kesik yol çizgisi
+    // Akan kesik yol çizgisi (clip olmadan)
     final yolPaint = Paint()
       ..color = yolRenk
       ..strokeWidth = 2
@@ -300,12 +481,13 @@ class _OtobusRessami extends CustomPainter {
     const periyot = cizgiBoy + bosluk;
     final kayma = hareket * periyot;
 
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(4, 68, math.max(0, w - 8), 6));
-    for (var x = -kayma; x < w + periyot; x += periyot) {
-      canvas.drawLine(Offset(x, 71.0), Offset(x + cizgiBoy, 71.0), yolPaint);
+    for (var x = -kayma; x < w - 4; x += periyot) {
+      final x1 = math.max(4.0, x);
+      final x2 = math.min(w - 4.0, x + cizgiBoy);
+      if (x2 > x1) {
+        canvas.drawLine(Offset(x1, 71.0), Offset(x2, 71.0), yolPaint);
+      }
     }
-    canvas.restore();
 
     // Zemin gölgesi
     canvas.drawOval(
@@ -314,7 +496,7 @@ class _OtobusRessami extends CustomPainter {
         width: math.max(40, w - 12),
         height: 4.5,
       ),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+      boya..color = Colors.black.withValues(alpha: 0.22),
     );
 
     // Tavan klima ünitesi
@@ -351,12 +533,15 @@ class _OtobusRessami extends CustomPainter {
         ).createShader(govdeRect.outerRect),
     );
 
-    canvas.save();
-    canvas.clipRRect(govdeRect);
-
     // Alt gövde şeridi
-    canvas.drawRect(
-      Rect.fromLTWH(0, 49.0 + zipla, w, 3.0),
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        3.5,
+        49.0 + zipla,
+        w - 3.5,
+        52.0 + zipla,
+        const Radius.circular(1.5),
+      ),
       boya..color = seritRenk,
     );
 
@@ -375,32 +560,36 @@ class _OtobusRessami extends CustomPainter {
       RRect.fromLTRBR(
         w - 6.8,
         44.5 + zipla,
-        w - 2.5,
+        w - 3.0,
         50.5 + zipla,
         const Radius.circular(1.5),
       ),
       boya..color = const Color(0xFFFFF6D5),
     );
 
-    // Cam çizici (diyagonal parlama ile)
+    final camBoya = Paint()..color = const Color(0xFF0C1426);
+    final parlamaBoya = Paint()
+      ..color = const Color(0xFFD8E7FF).withValues(alpha: 0.22)
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+
     void camCiz(double x, double y, double cw, double ch) {
       canvas.drawRRect(
         RRect.fromLTRBR(x, y, x + cw, y + ch, const Radius.circular(2.5)),
-        boya..color = const Color(0xFF0C1426),
+        camBoya,
       );
-      final parlama = Path()
-        ..moveTo(x + cw * 0.54, y)
-        ..lineTo(x + cw * 0.78, y)
-        ..lineTo(x + cw * 0.48, y + ch)
-        ..lineTo(x + cw * 0.24, y + ch)
-        ..close();
-      canvas.drawPath(
-        parlama,
-        Paint()..color = const Color(0xFFD8E7FF).withValues(alpha: 0.22),
+      canvas.drawLine(
+        Offset(x + cw * 0.64, y + 2.0),
+        Offset(x + cw * 0.36, y + ch - 2.0),
+        parlamaBoya,
       );
     }
 
-    // Çift kapı çizici
+    final kapiSinir = Paint()
+      ..color = const Color(0xFF8C99B5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+
     void kapiCiz(double x, double y, double kw, double kh) {
       final kRect = RRect.fromLTRBR(
         x,
@@ -409,20 +598,12 @@ class _OtobusRessami extends CustomPainter {
         y + kh,
         const Radius.circular(2),
       );
-      canvas.drawRRect(kRect, boya..color = const Color(0xFF0C1426));
-      canvas.drawRRect(
-        kRect,
-        Paint()
-          ..color = const Color(0xFF8C99B5)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.9,
-      );
+      canvas.drawRRect(kRect, camBoya);
+      canvas.drawRRect(kRect, kapiSinir);
       canvas.drawLine(
         Offset(x + kw / 2, y),
         Offset(x + kw / 2, y + kh),
-        Paint()
-          ..color = const Color(0xFF8C99B5)
-          ..strokeWidth = 0.9,
+        kapiSinir,
       );
     }
 
@@ -448,8 +629,9 @@ class _OtobusRessami extends CustomPainter {
       }
     }
 
-    // Sağ üst LED hat tabelası (siyah zemin + #FFC14D sarı yazı)
-    if (ledMetni.isNotEmpty) {
+    // Sağ üst LED hat tabelası
+    final tp = ledPainter;
+    if (tp != null) {
       final ledKutu = RRect.fromLTRBR(
         w - 42,
         7.5 + zipla,
@@ -458,19 +640,6 @@ class _OtobusRessami extends CustomPainter {
         const Radius.circular(2),
       );
       canvas.drawRRect(ledKutu, boya..color = const Color(0xFF0A0D14));
-      final tp = TextPainter(
-        text: TextSpan(
-          text: ledMetni.length > 5 ? ledMetni.substring(0, 5) : ledMetni,
-          style: const TextStyle(
-            fontSize: 7.4,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFFFFC14D),
-            letterSpacing: 0.2,
-          ),
-        ),
-        maxLines: 1,
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: 30);
       tp.paint(
         canvas,
         Offset(
@@ -479,8 +648,6 @@ class _OtobusRessami extends CustomPainter {
         ),
       );
     }
-
-    canvas.restore();
 
     // Dönen artı jantlı tekerlekler
     final aci = hareket * 2 * math.pi;
@@ -515,13 +682,11 @@ class _OtobusRessami extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OtobusRessami oldDelegate) =>
-      oldDelegate.hareket != hareket ||
-      oldDelegate.zipla != zipla ||
       oldDelegate.govdeUst != govdeUst ||
       oldDelegate.govdeAlt != govdeAlt ||
       oldDelegate.seritRenk != seritRenk ||
       oldDelegate.yolRenk != yolRenk ||
-      oldDelegate.ledMetni != ledMetni ||
+      oldDelegate.ledPainter != ledPainter ||
       oldDelegate.yaziVar != yaziVar;
 }
 
@@ -652,9 +817,7 @@ class _RotaAramaCubuguState extends State<RotaAramaCubugu>
     final farIsikRenk = koyuTema
         ? const Color(0xFFFEF08A)
         : const Color(0xFFF59E0B);
-    final yaziRenk = koyuTema
-        ? const Color(0xFFEAF2FF)
-        : renkler.onSurface;
+    final yaziRenk = koyuTema ? const Color(0xFFEAF2FF) : renkler.onSurface;
 
     final kart = Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -676,14 +839,13 @@ class _RotaAramaCubuguState extends State<RotaAramaCubugu>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AnimatedBuilder(
-              animation: _kontrolcu,
-              builder: (context, _) => SizedBox(
+            RepaintBoundary(
+              child: SizedBox(
                 width: double.infinity,
                 height: 58,
                 child: CustomPaint(
                   painter: _AramaCubuguRessami(
-                    ilerleme: _kontrolcu.value,
+                    animasyon: _kontrolcu,
                     tamamlandi: widget.tamamlandi,
                     yolArka: yolArka,
                     yolSinir: yolSinir,
@@ -752,8 +914,8 @@ class _RotaAramaCubuguState extends State<RotaAramaCubugu>
 }
 
 class _AramaCubuguRessami extends CustomPainter {
-  const _AramaCubuguRessami({
-    required this.ilerleme,
+  _AramaCubuguRessami({
+    required this.animasyon,
     required this.tamamlandi,
     required this.yolArka,
     required this.yolSinir,
@@ -765,9 +927,9 @@ class _AramaCubuguRessami extends CustomPainter {
     required this.camRenk,
     required this.tekerCerceve,
     required this.farIsikRenk,
-  });
+  }) : super(repaint: animasyon);
 
-  final double ilerleme;
+  final Animation<double> animasyon;
   final bool tamamlandi;
   final Color yolArka;
   final Color yolSinir;
@@ -782,6 +944,7 @@ class _AramaCubuguRessami extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final ilerleme = animasyon.value;
     final w = size.width;
     const yolYukseklik = 13.0;
     final yolY = size.height - yolYukseklik - 3;
@@ -963,14 +1126,13 @@ class _AramaCubuguRessami extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AramaCubuguRessami oldDelegate) =>
-      oldDelegate.ilerleme != ilerleme ||
       oldDelegate.tamamlandi != tamamlandi ||
       oldDelegate.govdeRenk != govdeRenk ||
       oldDelegate.dolguSag != dolguSag ||
       oldDelegate.yolArka != yolArka;
 }
 
-/// 3D şehir önizleme yan panelindeki tek bir adım satırı
+/// 3D şehir önizleme yan panelindeki tek bir adım satırı.
 class SehirAdimi {
   const SehirAdimi({
     required this.rozet,
@@ -1227,8 +1389,69 @@ class _HareketliSehirSahnesiState extends State<HareketliSehirSahnesi>
     duration: const Duration(milliseconds: 2100),
   );
   final ValueNotifier<double> _aci = ValueNotifier<double>(0.45);
+  late final Listenable _sahneDinleyici = Listenable.merge([
+    _dongu,
+    _giris,
+    _aci,
+  ]);
   late bool _gece = widget.koyuBaslasin;
   bool _animasyonKapali = false;
+  List<_HazirEtiket> _hazirEtiketler = const [];
+
+  String _kisalt(String metin) {
+    final temiz = metin.trim();
+    if (temiz.length <= 18) return temiz;
+    return '${temiz.substring(0, 17).trimRight()}…';
+  }
+
+  void _etiketleriHazirla() {
+    for (final e in _hazirEtiketler) {
+      e.painter.dispose();
+    }
+
+    final kaynak = [
+      (_kisalt(widget.baslangicEtiketi), -8.0, 1.5, 6.0),
+      (_kisalt(widget.binisEtiketi), -8.0, 1.9, 2.0),
+      (_kisalt(widget.hedefEtiketi), 8.0, 1.9, -6.0),
+    ];
+
+    _hazirEtiketler = [
+      for (final (metin, x, y, z) in kaynak)
+        if (metin.isNotEmpty)
+          _HazirEtiket(
+            TextPainter(
+              text: TextSpan(
+                text: metin,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF2E4270),
+                ),
+              ),
+              textDirection: TextDirection.ltr,
+            )..layout(),
+            x,
+            y,
+            z,
+          ),
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _etiketleriHazirla();
+  }
+
+  @override
+  void didUpdateWidget(covariant HareketliSehirSahnesi oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.baslangicEtiketi != widget.baslangicEtiketi ||
+        oldWidget.binisEtiketi != widget.binisEtiketi ||
+        oldWidget.hedefEtiketi != widget.hedefEtiketi) {
+      _etiketleriHazirla();
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -1246,16 +1469,13 @@ class _HareketliSehirSahnesiState extends State<HareketliSehirSahnesi>
 
   @override
   void dispose() {
+    for (final e in _hazirEtiketler) {
+      e.painter.dispose();
+    }
     _dongu.dispose();
     _giris.dispose();
     _aci.dispose();
     super.dispose();
-  }
-
-  String _kisalt(String metin) {
-    final temiz = metin.trim();
-    if (temiz.length <= 18) return temiz;
-    return '${temiz.substring(0, 17).trimRight()}…';
   }
 
   Widget _ustDugme({
@@ -1299,24 +1519,18 @@ class _HareketliSehirSahnesiState extends State<HareketliSehirSahnesi>
             onHorizontalDragUpdate: (detay) {
               _aci.value += detay.delta.dx * 0.008;
             },
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_dongu, _giris, _aci]),
-              builder: (context, _) {
-                final idle = _animasyonKapali
-                    ? 0.0
-                    : math.sin(_dongu.value * 2 * math.pi) * 0.07;
-                return CustomPaint(
-                  painter: _SehirRessami(
-                    hareket: _dongu.value,
-                    giris: _giris.value,
-                    yaw: _aci.value + idle,
-                    gece: _gece,
-                    baslangicEtiketi: _kisalt(widget.baslangicEtiketi),
-                    binisEtiketi: _kisalt(widget.binisEtiketi),
-                    hedefEtiketi: _kisalt(widget.hedefEtiketi),
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _SehirRessami(
+                  dinleyici: _sahneDinleyici,
+                  dongu: _dongu,
+                  giris: _giris,
+                  aci: _aci,
+                  animasyonKapali: _animasyonKapali,
+                  gece: _gece,
+                  etiketler: _hazirEtiketler,
+                ),
+              ),
             ),
           ),
         ),
@@ -1413,33 +1627,32 @@ class _CizimOgesi {
   final void Function(Canvas canvas) ciz;
 }
 
-class _EtiketVerisi {
-  const _EtiketVerisi(this.metin, this.x, this.y, this.z);
+class _HazirEtiket {
+  const _HazirEtiket(this.painter, this.x, this.y, this.z);
 
-  final String metin;
+  final TextPainter painter;
   final double x;
   final double y;
   final double z;
 }
 
 class _SehirRessami extends CustomPainter {
-  const _SehirRessami({
-    required this.hareket,
+  _SehirRessami({
+    required Listenable dinleyici,
+    required this.dongu,
     required this.giris,
-    required this.yaw,
+    required this.aci,
+    required this.animasyonKapali,
     required this.gece,
-    required this.baslangicEtiketi,
-    required this.binisEtiketi,
-    required this.hedefEtiketi,
-  });
+    required this.etiketler,
+  }) : super(repaint: dinleyici);
 
-  final double hareket;
-  final double giris;
-  final double yaw;
+  final Animation<double> dongu;
+  final Animation<double> giris;
+  final ValueNotifier<double> aci;
+  final bool animasyonKapali;
   final bool gece;
-  final String baslangicEtiketi;
-  final String binisEtiketi;
-  final String hedefEtiketi;
+  final List<_HazirEtiket> etiketler;
 
   static const _pitch = 0.66;
   static const _camDist = 56.0;
@@ -1500,9 +1713,14 @@ class _SehirRessami extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final hareket = dongu.value;
+    final girisVal = giris.value;
+    final idle = animasyonKapali ? 0.0 : math.sin(hareket * 2 * math.pi) * 0.07;
+    final yaw = aci.value + idle;
+
     final w = size.width;
     final h = size.height;
-    final e = giris * giris * (3 - 2 * giris);
+    final e = girisVal * girisVal * (3 - 2 * girisVal);
     final zoom = 0.86 + 0.14 * e;
     final scale = math.min(w / 34.0, h / 23.0) * zoom;
     final cx = w / 2;
@@ -1546,7 +1764,7 @@ class _SehirRessami extends CustomPainter {
 
     if (gece) {
       final yildizBoya = Paint()..color = Colors.white;
-      for (var i = 0; i < 68; i++) {
+      for (var i = 0; i < 44; i++) {
         final sx = ((i * 73 + 19) % 1000) / 1000.0 * w;
         final sy = ((i * 41 + 11) % 620) / 1000.0 * h;
         final parlaklik = 0.3 +
@@ -1791,9 +2009,10 @@ class _SehirRessami extends CustomPainter {
       );
     }
 
+    // Parlayan rota çizgisi (MaskFilter.blur yerine hafif katmanlı parıltı)
     final ciziliUzunluk = e * _rotaToplam;
     const rotaRenk = Color(0xFFFFB020);
-    const adimBoyu = 0.65;
+    const adimBoyu = 1.0;
     for (var d = 0.0; d < ciziliUzunluk; d += adimBoyu) {
       final dSon = math.min(d + adimBoyu, ciziliUzunluk);
       final p0 = _rotaNoktasi(d);
@@ -1813,10 +2032,9 @@ class _SehirRessami extends CustomPainter {
               n0.offset,
               n1.offset,
               Paint()
-                ..color = rotaRenk.withValues(alpha: 0.42)
-                ..strokeWidth = kalinlik + 6
-                ..strokeCap = StrokeCap.round
-                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+                ..color = rotaRenk.withValues(alpha: 0.24)
+                ..strokeWidth = kalinlik + 8
+                ..strokeCap = StrokeCap.round,
             );
           }
           c.drawLine(
@@ -2090,28 +2308,10 @@ class _SehirRessami extends CustomPainter {
       oge.ciz(canvas);
     }
 
-    final etiketler = [
-      _EtiketVerisi(baslangicEtiketi, -8.0, 1.5, 6.0),
-      _EtiketVerisi(binisEtiketi, -8.0, 1.9, 2.0),
-      _EtiketVerisi(hedefEtiketi, 8.0, 1.9, -6.0),
-    ];
-
     final yerlesenler = <Rect>[];
     for (final et in etiketler) {
-      if (et.metin.isEmpty) continue;
+      final tp = et.painter;
       final nokta = proje(et.x, et.y, et.z);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: et.metin,
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF2E4270),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-
       final pillG = tp.width + 26;
       const pillY = 23.0;
       final sx = nokta.sx.clamp(pillG / 2 + 8, w - pillG / 2 - 8);
@@ -2155,11 +2355,7 @@ class _SehirRessami extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SehirRessami oldDelegate) =>
-      oldDelegate.hareket != hareket ||
-      oldDelegate.giris != giris ||
-      oldDelegate.yaw != yaw ||
       oldDelegate.gece != gece ||
-      oldDelegate.baslangicEtiketi != baslangicEtiketi ||
-      oldDelegate.binisEtiketi != binisEtiketi ||
-      oldDelegate.hedefEtiketi != hedefEtiketi;
+      oldDelegate.animasyonKapali != animasyonKapali ||
+      oldDelegate.etiketler != etiketler;
 }

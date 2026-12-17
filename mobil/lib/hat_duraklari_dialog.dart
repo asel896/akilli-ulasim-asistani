@@ -56,9 +56,8 @@ class _HatDuraklariDialogState extends State<_HatDuraklariDialog> {
     });
 
     try {
-      final uri = apiUri('/hat/${widget.hatKodu}/duraklar').replace(
-        queryParameters: {'yon': _yon},
-      );
+      final uri = apiUri('/hat/${widget.hatKodu}/duraklar')
+          .replace(queryParameters: {'yon': _yon});
       final cevap = await http.get(uri).timeout(const Duration(seconds: 12));
       if (!mounted) return;
 
@@ -74,10 +73,7 @@ class _HatDuraklariDialogState extends State<_HatDuraklariDialog> {
       final liste = veri['duraklar'];
       setState(() {
         _duraklar = liste is List
-            ? liste
-                  .whereType()
-                  .map((e) => DurakHaritasi.from(e))
-                  .toList()
+            ? liste.whereType().map((e) => DurakHaritasi.from(e)).toList()
             : [];
         _yukleniyor = false;
       });
@@ -166,10 +162,25 @@ class _HatDuraklariDialogState extends State<_HatDuraklariDialog> {
                     )
                   : _duraklar.isEmpty
                   ? Center(
-                      child: Text(
-                        'Bu yön için kayıtlı durak bulunamadı.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: r.textMuted),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Bu yön için ayrı bir durak listesi bulunamadı.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: r.textMuted),
+                          ),
+                          if (_yon == 'donus') ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: () {
+                                setState(() => _yon = 'gidis');
+                                _getir();
+                              },
+                              child: const Text('Gidiş listesini göster'),
+                            ),
+                          ],
+                        ],
                       ),
                     )
                   : ListView.separated(
