@@ -40,13 +40,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(rota_router)
@@ -97,6 +94,7 @@ class DogalDilRotaIstegi(BaseModel):
     )
     soru: str = Field(min_length=1, max_length=1000)
     baslangic_koordinati: Koordinat | None = None
+    baslangic_kaynagi: Literal["cihaz", "harita"] = "cihaz"
     hedef_koordinati: Koordinat | None = None
     baslangic_dogruluk_metre: float | None = Field(
         default=None,
@@ -639,6 +637,60 @@ def hat_duraklari(
     }
 
 
+@app.post("/harita/ters-adres")
+def ters_adres_bul(nokta: Koordinat):
+    from urllib.parse import urlsplit
+
+    from geocoding import NOMINATIM_URL
+    from nominatim_istemcisi import ara, NominatimHatasi
+
+    if nokta.enlem == 0 and nokta.boylam == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Geçerli bir konum gerekli.",
+        )
+
+    parca = urlsplit(NOMINATIM_URL)
+    ters_url = f"{parca.scheme}://{parca.netloc}/reverse"
+
+    try:
+        sonuc = ara(
+            ters_url,
+            {
+                "lat": str(nokta.enlem),
+                "lon": str(nokta.boylam),
+                "format": "jsonv2",
+                "addressdetails": 1,
+                "accept-language": "tr",
+            },
+            (
+                "AkilliUlasimAsistani/1.3 "
+                "(https://github.com/asel896/akilli-ulasim-asistani)"
+            ),
+            ters_arama=True,
+            hiz_anahtari=NOMINATIM_URL,
+        )
+    except NominatimHatasi as hata:
+        raise HTTPException(
+            status_code=503,
+            detail="Yaklaşık adres şu anda alınamıyor.",
+        ) from hata
+
+    adres = sonuc.get("display_name")
+
+    if not isinstance(adres, str) or not adres.strip():
+        return {
+            "basarili": False,
+            "adres": None,
+        }
+
+    return {
+        "basarili": True,
+        "adres": adres.strip(),
+        "kaynak": "OpenStreetMap Nominatim",
+        "not": "Bu, seçilen noktaya yakın yaklaşık bir adrestir.",
+    }
+
 @app.post("/geocode")
 def geocode_endpoint(girdi: GeocodingRequest):
     try:
@@ -1180,7 +1232,11 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             )
 
         baslangic = {
-            "anlasilan_yer": "Konumum",
+            "anlasilan_yer": (
+                "Haritadan seçilen başlangıç"
+                if istek.baslangic_kaynagi == "harita"
+                else "Konumum"
+            ),
             "eslesme_sayisi": 1,
             "birden_fazla_eslesme": False,
             "konum_turu": "adres",
@@ -1188,8 +1244,17 @@ def dogal_dilden_rota(istek: DogalDilRotaIstegi):
             "adres_koordinati": {
                 "enlem": nokta.enlem,
                 "boylam": nokta.boylam,
-                "bulunan_adres": "Cihazdan alınan başlangıç konumu",
-                "kaynak": "cihaz_konumu",
+                "bulunan_adres": (
+                    "Haritadan seçilen başlangıç noktası"
+                    if istek.baslangic_kaynagi == "harita"
+                    else "Cihazdan alınan başlangıç konumu"
+                ),
+                "kaynak": (
+                    "harita_secimi"
+                    if istek.baslangic_kaynagi == "harita"
+                    else "cihaz_konumu"
+                ),
+                
                 "dogruluk_metre": istek.baslangic_dogruluk_metre,
                 "alan_geojson": None,
             },

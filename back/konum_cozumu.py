@@ -565,6 +565,9 @@ def konumu_coz_genel(yer, tercih, yer_id, eski_cozum):
             harita_hatasi = hata
             adaylar = []
 
+        if harita_hatasi is not None:
+            return _servis_hatasi(yer, tercih, harita_hatasi)
+
         if adaylar:
             kayitlar = harita_adaylarini_kaydet(adaylar)
 

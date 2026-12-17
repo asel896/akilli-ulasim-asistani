@@ -75,12 +75,21 @@ def _oku(conn, anahtar):
 
     try:
         veri = json.loads(kayit[1])
-        return veri if isinstance(veri, list) else None
+        return veri if isinstance(veri, (list, dict)) else None
     except (TypeError, ValueError):
         return None
 
 
-def ara(url, parametreler, user_agent, son_zaman=None):
+def ara(
+    url,
+    parametreler,
+    user_agent,
+    son_zaman=None,
+    *,
+    ters_arama=False,
+    hiz_anahtari=None,
+):
+    hedef = hiz_anahtari or url
     if son_zaman is None:
         son_zaman = time.monotonic() + 20
 
@@ -128,12 +137,12 @@ def ara(url, parametreler, user_agent, son_zaman=None):
 
             conn.execute(
                 "INSERT OR IGNORE INTO hiz VALUES (?, 0, 0, NULL)",
-                (url,),
+                (hedef,),
             )
 
             son, engel, onceki_http = conn.execute(
                 "SELECT son, engel, http FROM hiz WHERE hedef = ?",
-                (url,),
+                (hedef,),
             ).fetchone()
 
             if engel > time.time():
@@ -190,10 +199,15 @@ def ara(url, parametreler, user_agent, son_zaman=None):
                             "gecersiz_yanit",
                         ) from sebep
 
-                    if not isinstance(veri, list):
+                    if ters_arama:
+                        if not isinstance(veri, dict):
+                            raise NominatimHatasi(
+                                "Ters adres servisi gecersiz yanit dondurdu.",
+                                "gecersiz_yanit",
+                            )
+                    elif not isinstance(veri, list):
                         raise NominatimHatasi(
-                            "Harita servisi liste yerine "
-                            "farkli bir yanit dondurdu.",
+                            "Harita servisi liste yerine farkli bir yanit dondurdu.",
                             "gecersiz_yanit",
                         )
 
@@ -264,7 +278,7 @@ def ara(url, parametreler, user_agent, son_zaman=None):
                         conn.execute(
                             "UPDATE hiz SET engel = ?, http = ? "
                             "WHERE hedef = ?",
-                            (time.time() + sure, kod, url),
+                            (time.time() + sure, kod, hedef),
                         )
 
                         raise NominatimHatasi(
@@ -289,7 +303,7 @@ def ara(url, parametreler, user_agent, son_zaman=None):
                             conn.execute(
                                 "UPDATE hiz SET engel = ?, http = ? "
                                 "WHERE hedef = ?",
-                                (time.time() + sure, kod, url),
+                                (time.time() + sure, kod, hedef),
                             )
                             raise hata from sebep
 
@@ -304,7 +318,7 @@ def ara(url, parametreler, user_agent, son_zaman=None):
 
                     conn.execute(
                         "UPDATE hiz SET son = ? WHERE hedef = ?",
-                        (son, url),
+                        (son, hedef),
                     )
 
                     if cevap is not None:
