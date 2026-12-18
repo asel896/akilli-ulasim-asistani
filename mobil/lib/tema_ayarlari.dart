@@ -41,27 +41,27 @@ class TemaRenkleri {
   final Color textMuted;
 
   static const acik = TemaRenkleri(
-    primary: Color(0xFF0F5C54),
-    primarySoft: Color(0xFFE6F4F1),
-    bg: Color(0xFFF3F6F8),
+    primary: Color(0xFF153D67),
+    primarySoft: Color(0xFFDDF3F4),
+    bg: Color(0xFFF3F8FA),
     surface: Colors.white,
-    surfaceAlt: Color(0xFFF8FAFC),
-    border: Color(0xFFE2E8F0),
-    inputBorder: Color(0xFFCBD5E1),
-    textMain: Color(0xFF0F172A),
-    textMuted: Color(0xFF475569),
+    surfaceAlt: Color(0xFFF6FAFC),
+    border: Color(0xFFD2E2E8),
+    inputBorder: Color(0xFFAFC6D1),
+    textMain: Color(0xFF09192C),
+    textMuted: Color(0xFF405B6B),
   );
 
   static const koyu = TemaRenkleri(
-    primary: Color(0xFF2DD4BF),
-    primarySoft: Color(0xFF134E4A),
-    bg: Color(0xFF0B1120),
-    surface: Color(0xFF111827),
-    surfaceAlt: Color(0xFF1E293B),
-    border: Color(0xFF334155),
-    inputBorder: Color(0xFF475569),
-    textMain: Color(0xFFF1F5F9),
-    textMuted: Color(0xFF94A3B8),
+    primary: Color(0xFF2BC9C8),
+    primarySoft: Color(0xFF153D67),
+    bg: Color(0xFF09192C),
+    surface: Color(0xFF102942),
+    surfaceAlt: Color(0xFF153D55),
+    border: Color(0xFF315770),
+    inputBorder: Color(0xFF527789),
+    textMain: Color(0xFFF2FAFC),
+    textMuted: Color(0xFFB3E5E5),
   );
 
   static TemaRenkleri of(BuildContext context) {
@@ -72,7 +72,7 @@ class TemaRenkleri {
 ThemeData temaOlustur({required bool koyu}) {
   final r = koyu ? TemaRenkleri.koyu : TemaRenkleri.acik;
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF0F5C54),
+    seedColor: const Color(0xFF153D67),
     brightness: koyu ? Brightness.dark : Brightness.light,
     primary: r.primary,
     surface: r.surface,

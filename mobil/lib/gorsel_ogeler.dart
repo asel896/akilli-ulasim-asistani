@@ -154,11 +154,7 @@ class _BaslikCizgiRessami extends CustomPainter {
     for (final oran in const [0.34, 0.68]) {
       final dx = basX + mesafe * oran;
       final gecildi = yolIlerleme >= oran && opak > 0.05;
-      canvas.drawCircle(
-        Offset(dx, cy),
-        3.6,
-        Paint()..color = yuzeyRenk,
-      );
+      canvas.drawCircle(Offset(dx, cy), 3.6, Paint()..color = yuzeyRenk);
       canvas.drawCircle(
         Offset(dx, cy),
         3.0,
@@ -225,8 +221,7 @@ class _BaslikCizgiRessami extends CustomPainter {
       );
 
       // Minik camlar
-      final camBoya = Paint()
-        ..color = yuzeyRenk.withValues(alpha: 0.88 * opak);
+      final camBoya = Paint()..color = yuzeyRenk.withValues(alpha: 0.88 * opak);
       canvas.drawRRect(
         RRect.fromLTRBR(
           aktifX - 6.8,
@@ -385,7 +380,8 @@ class _OtobusCizimiState extends State<OtobusCizimi>
     final renkler = Theme.of(context).colorScheme;
     final koyuTema = Theme.of(context).brightness == Brightness.dark;
     final yazi = widget.hatMetni?.trim() ?? '';
-    final yaziRengi = widget.metinRengi ??
+    final yaziRengi =
+        widget.metinRengi ??
         (koyuTema ? const Color(0xFF042F2E) : Colors.white);
 
     final govdeUst = Color.lerp(
@@ -969,9 +965,7 @@ class _AramaCubuguRessami extends CustomPainter {
       canvas.drawRect(
         Rect.fromLTWH(0, yolY, dolguG, yolYukseklik),
         Paint()
-          ..shader = LinearGradient(
-            colors: [dolguSol, dolguSag],
-          ).createShader(
+          ..shader = LinearGradient(colors: [dolguSol, dolguSag]).createShader(
             Rect.fromLTWH(0, yolY, math.max(1, dolguG), yolYukseklik),
           ),
       );
@@ -1025,14 +1019,20 @@ class _AramaCubuguRessami extends CustomPainter {
       canvas.drawPath(
         huzme,
         Paint()
-          ..shader = LinearGradient(
-            colors: [
-              farIsikRenk.withValues(alpha: 0.36 * opaklik),
-              farIsikRenk.withValues(alpha: 0.0),
-            ],
-          ).createShader(
-            Rect.fromLTRB(busX + otobusG - 1, busTop + 14, isikSonX, yolY + 2),
-          ),
+          ..shader =
+              LinearGradient(
+                colors: [
+                  farIsikRenk.withValues(alpha: 0.36 * opaklik),
+                  farIsikRenk.withValues(alpha: 0.0),
+                ],
+              ).createShader(
+                Rect.fromLTRB(
+                  busX + otobusG - 1,
+                  busTop + 14,
+                  isikSonX,
+                  yolY + 2,
+                ),
+              ),
       );
     }
 
@@ -1478,10 +1478,7 @@ class _HareketliSehirSahnesiState extends State<HareketliSehirSahnesi>
     super.dispose();
   }
 
-  Widget _ustDugme({
-    required String metin,
-    required VoidCallback onTap,
-  }) {
+  Widget _ustDugme({required String metin, required VoidCallback onTap}) {
     return Material(
       color: _gece ? const Color(0xCC24365E) : const Color(0xE6FFFFFF),
       shape: StadiumBorder(
@@ -1536,17 +1533,12 @@ class _HareketliSehirSahnesiState extends State<HareketliSehirSahnesi>
         ),
         Positioned(
           left: 12,
-          top: widget.tamEkran
-              ? MediaQuery.of(context).padding.top + 12
-              : 12,
+          top: widget.tamEkran ? MediaQuery.of(context).padding.top + 12 : 12,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.geriButonu != null) ...[
-                _ustDugme(
-                  metin: '‹ Durak seçimi',
-                  onTap: widget.geriButonu!,
-                ),
+                _ustDugme(metin: '‹ Durak seçimi', onTap: widget.geriButonu!),
                 const SizedBox(height: 8),
               ],
               _ustDugme(
@@ -1757,8 +1749,8 @@ class _SehirRessami extends CustomPainter {
           center: const Alignment(0, -0.8),
           radius: 1.35,
           colors: gece
-              ? const [Color(0xFF2E4270), Color(0xFF1D2D50)]
-              : const [Color(0xFFCDE0FF), Color(0xFF8FB0EE)],
+              ? const [Color(0xFF153D67), Color(0xFF09192C)]
+              : const [Color(0xFFB3E5E5), Color(0xFF2B96C8)],
         ).createShader(Offset.zero & size),
     );
 
@@ -1767,7 +1759,8 @@ class _SehirRessami extends CustomPainter {
       for (var i = 0; i < 44; i++) {
         final sx = ((i * 73 + 19) % 1000) / 1000.0 * w;
         final sy = ((i * 41 + 11) % 620) / 1000.0 * h;
-        final parlaklik = 0.3 +
+        final parlaklik =
+            0.3 +
             0.65 * (0.5 + 0.5 * math.sin(hareket * 2 * math.pi * 3 + i * 1.7));
         final yaricap = (i % 7 == 0) ? 1.5 : 0.9;
         canvas.drawCircle(
@@ -1877,32 +1870,39 @@ class _SehirRessami extends CustomPainter {
       ];
 
       final yuzler =
-          <((int, int, int, int), double, Color, List<(double, double, double)>)>[
-        (
-          (3, 2, 6, 7),
-          yerelNormalZ(0, 0, 1),
-          onYanRenk,
-          [(-hx, 0, hz), (hx, 0, hz)],
-        ),
-        (
-          (1, 0, 4, 5),
-          yerelNormalZ(0, 0, -1),
-          onYanRenk,
-          [(hx, 0, -hz), (-hx, 0, -hz)],
-        ),
-        (
-          (2, 1, 5, 6),
-          yerelNormalZ(1, 0, 0),
-          digerYanRenk,
-          [(hx, 0, hz), (hx, 0, -hz)],
-        ),
-        (
-          (0, 3, 7, 4),
-          yerelNormalZ(-1, 0, 0),
-          digerYanRenk,
-          [(-hx, 0, -hz), (-hx, 0, hz)],
-        ),
-      ];
+          <
+            (
+              (int, int, int, int),
+              double,
+              Color,
+              List<(double, double, double)>,
+            )
+          >[
+            (
+              (3, 2, 6, 7),
+              yerelNormalZ(0, 0, 1),
+              onYanRenk,
+              [(-hx, 0, hz), (hx, 0, hz)],
+            ),
+            (
+              (1, 0, 4, 5),
+              yerelNormalZ(0, 0, -1),
+              onYanRenk,
+              [(hx, 0, -hz), (-hx, 0, -hz)],
+            ),
+            (
+              (2, 1, 5, 6),
+              yerelNormalZ(1, 0, 0),
+              digerYanRenk,
+              [(hx, 0, hz), (hx, 0, -hz)],
+            ),
+            (
+              (0, 3, 7, 4),
+              yerelNormalZ(-1, 0, 0),
+              digerYanRenk,
+              [(-hx, 0, -hz), (-hx, 0, hz)],
+            ),
+          ];
 
       for (final (ind, nz, renk, uc) in yuzler) {
         if (nz <= 0) continue;
@@ -2002,8 +2002,9 @@ class _SehirRessami extends CustomPainter {
             sz: 0.24,
             ustRenk: gece ? const Color(0xFFD8E7FF) : const Color(0xFF45599A),
             onYanRenk: gece ? const Color(0xFF9DB3F2) : const Color(0xFF334785),
-            digerYanRenk:
-                gece ? const Color(0xFF7D95DC) : const Color(0xFF283A73),
+            digerYanRenk: gece
+                ? const Color(0xFF7D95DC)
+                : const Color(0xFF283A73),
           );
         }),
       );
@@ -2074,26 +2075,27 @@ class _SehirRessami extends CustomPainter {
               sz: 1.9,
               ustRenk: gece
                   ? (acikBlok
-                      ? const Color(0xFF6B84C4)
-                      : const Color(0xFF3E568F))
+                        ? const Color(0xFF6B84C4)
+                        : const Color(0xFF3E568F))
                   : const Color(0xFFF3F6FE),
               onYanRenk: gece
                   ? (acikBlok
-                      ? const Color(0xFF536BA8)
-                      : const Color(0xFF314777))
+                        ? const Color(0xFF536BA8)
+                        : const Color(0xFF314777))
                   : (acikBlok
-                      ? const Color(0xFFB5C7EC)
-                      : const Color(0xFFDCE5F8)),
+                        ? const Color(0xFFB5C7EC)
+                        : const Color(0xFFDCE5F8)),
               digerYanRenk: gece
                   ? (acikBlok
-                      ? const Color(0xFF425891)
-                      : const Color(0xFF25375E))
+                        ? const Color(0xFF425891)
+                        : const Color(0xFF25375E))
                   : (acikBlok
-                      ? const Color(0xFF9FB4E3)
-                      : const Color(0xFFC8D5F0)),
+                        ? const Color(0xFF9FB4E3)
+                        : const Color(0xFFC8D5F0)),
               pencereArasi: 0.45,
-              pencereRenk:
-                  gece ? const Color(0xFFFFDE9E) : const Color(0xFF7B98CE),
+              pencereRenk: gece
+                  ? const Color(0xFFFFDE9E)
+                  : const Color(0xFF7B98CE),
             );
             kutuCiz(
               mx: bx,
@@ -2102,12 +2104,13 @@ class _SehirRessami extends CustomPainter {
               y1: bh + 0.14,
               sx: 1.48,
               sz: 1.48,
-              ustRenk:
-                  gece ? const Color(0xFF6E86C2) : const Color(0xFFDDE7FB),
-              onYanRenk:
-                  gece ? const Color(0xFF4D649E) : const Color(0xFFBACAE9),
-              digerYanRenk:
-                  gece ? const Color(0xFF3D5185) : const Color(0xFFA7BBE0),
+              ustRenk: gece ? const Color(0xFF6E86C2) : const Color(0xFFDDE7FB),
+              onYanRenk: gece
+                  ? const Color(0xFF4D649E)
+                  : const Color(0xFFBACAE9),
+              digerYanRenk: gece
+                  ? const Color(0xFF3D5185)
+                  : const Color(0xFFA7BBE0),
             );
           }),
         );
@@ -2134,14 +2137,16 @@ class _SehirRessami extends CustomPainter {
             c.drawPath(
               sol,
               Paint()
-                ..color =
-                    gece ? const Color(0xFF566EAB) : const Color(0xFF6F8BC9),
+                ..color = gece
+                    ? const Color(0xFF566EAB)
+                    : const Color(0xFF6F8BC9),
             );
             c.drawPath(
               sag,
               Paint()
-                ..color =
-                    gece ? const Color(0xFF3B4F82) : const Color(0xFF5570B0),
+                ..color = gece
+                    ? const Color(0xFF3B4F82)
+                    : const Color(0xFF5570B0),
             );
           }),
         );
@@ -2160,8 +2165,9 @@ class _SehirRessami extends CustomPainter {
               alt.offset,
               ust.offset,
               Paint()
-                ..color =
-                    gece ? const Color(0xFF5C74B0) : const Color(0xFF6B7FAD)
+                ..color = gece
+                    ? const Color(0xFF5C74B0)
+                    : const Color(0xFF6B7FAD)
                 ..strokeWidth = (1.1 * alt.persp).clamp(0.8, 2.0),
             );
             if (gece) {
@@ -2176,8 +2182,9 @@ class _SehirRessami extends CustomPainter {
               ust.offset,
               (1.9 * ust.persp).clamp(1.2, 3.0),
               Paint()
-                ..color =
-                    gece ? const Color(0xFFE8F1FF) : const Color(0xFFFFD97D),
+                ..color = gece
+                    ? const Color(0xFFE8F1FF)
+                    : const Color(0xFFFFD97D),
             );
           }),
         );
@@ -2340,10 +2347,7 @@ class _SehirRessami extends CustomPainter {
         pill.shift(const Offset(0, 3)),
         Paint()..color = const Color(0x451D2D50),
       );
-      canvas.drawRRect(
-        pill,
-        Paint()..color = const Color(0xF5FFFFFF),
-      );
+      canvas.drawRRect(pill, Paint()..color = const Color(0xF5FFFFFF));
       canvas.drawCircle(
         Offset(rect.left + 10.5, rect.center.dy),
         3.2,
