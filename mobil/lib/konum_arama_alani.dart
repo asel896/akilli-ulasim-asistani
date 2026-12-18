@@ -90,6 +90,16 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
     }
   }
 
+  void _temizle() {
+    _debounce?.cancel();
+    widget.controller.clear();
+    setState(() {
+      _oneriler = [];
+      _listeAcik = false;
+    });
+    widget.onChanged('');
+  }
+
   Future<void> _onerileriGetir(String sorgu) async {
     final temiz = sorgu.trim();
     if (temiz.length < 2) return;
@@ -98,8 +108,9 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
     final istemci = (widget.istemciOlustur ?? http.Client.new)();
 
     try {
-      final uri = apiUri('/konum/oneriler')
-          .replace(queryParameters: {'q': temiz, 'limit': '8'});
+      final uri = apiUri(
+        '/konum/oneriler',
+      ).replace(queryParameters: {'q': temiz, 'limit': '8'});
 
       final yanit = await istemci.get(uri).timeout(const Duration(seconds: 6));
 
@@ -116,7 +127,7 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
       if (hamListe is! List) return;
 
       final bulunan = hamListe
-          .whereType()
+          .whereType<Map<String, dynamic>>()
           .map((e) => Map<String, dynamic>.from(e))
           .where((e) => (e['ad']?.toString().trim() ?? '').isNotEmpty)
           .toList();
@@ -199,19 +210,52 @@ class _KonumAramaAlaniState extends State<KonumAramaAlani> {
             labelText: widget.baslik,
             hintText: widget.ipucu,
             prefixIcon: Icon(widget.ikon),
-            suffixIcon: seciliVar
-                ? const Icon(
-                    Icons.check_circle_rounded,
-                    size: 18,
-                    color: Color(0xFF0F5C54),
-                  )
-                : IconButton(
-                    icon: const Icon(Icons.search_rounded, size: 20),
-                    tooltip: 'Önerileri göster',
-                    onPressed: widget.enabled
-                        ? () => _onerileriGetir(widget.controller.text)
-                        : null,
-                  ),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: widget.controller,
+              builder: (context, value, _) {
+                final metinVar = value.text.isNotEmpty;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (metinVar && widget.enabled)
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 17),
+                        tooltip: 'Temizle',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _temizle,
+                      ),
+                    if (seciliVar)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 10),
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: Color(0xFF0F5C54),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        icon: const Icon(Icons.search_rounded, size: 20),
+                        tooltip: 'Önerileri göster',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: widget.enabled
+                            ? () => _onerileriGetir(widget.controller.text)
+                            : null,
+                      ),
+                  ],
+                );
+              },
+            ),
             border: const OutlineInputBorder(),
           ),
         ),
